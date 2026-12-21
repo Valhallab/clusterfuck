@@ -94,18 +94,31 @@ export class SoftAuthenticator {
   /** Answers navigator.credentials.create() options. */
   register(
     options: CreationOptions,
-    o: Flags & { origin?: string; rpId?: string; type?: string } = {},
+    o: Flags & { origin?: string; rpId?: string; type?: string; ed25519?: boolean } = {},
   ) {
-    const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const { privateKey, publicKey } = o.ed25519
+      ? generateKeyPairSync("ed25519")
+      : generateKeyPairSync("ec", { namedCurve: "P-256" });
     const jwk = publicKey.export({ format: "jwk" });
+    const x = Buffer.from(jwk.x as string, "base64url");
+    // COSE key: EdDSA on Ed25519 (a key type the server does not offer), or ES256.
     const cose = cbor(
-      new Map<number, unknown>([
-        [1, 2],
-        [3, -7],
-        [-1, 1],
-        [-2, Buffer.from(jwk.x as string, "base64url")],
-        [-3, Buffer.from(jwk.y as string, "base64url")],
-      ]),
+      new Map<number, unknown>(
+        o.ed25519
+          ? [
+              [1, 1],
+              [3, -8],
+              [-1, 6],
+              [-2, x],
+            ]
+          : [
+              [1, 2],
+              [3, -7],
+              [-1, 1],
+              [-2, x],
+              [-3, Buffer.from(jwk.y as string, "base64url")],
+            ],
+      ),
     );
     const id = randomBytes(16);
     const rpId = o.rpId ?? options.rp.id ?? RP_ID;

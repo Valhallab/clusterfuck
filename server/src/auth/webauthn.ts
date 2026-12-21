@@ -14,6 +14,13 @@ import { authError } from "./errors.ts";
 /** How long the browser may wait for the authenticator. */
 const TIMEOUT_MS = 120_000;
 
+/**
+ * Key types a new passkey may use: ES256, then RS256. Every authenticator can sign with them. The
+ * library's own list starts with newer ones (ML-DSA, EdDSA) that some password managers create and
+ * then cannot sign with: the passkey registers and never signs in.
+ */
+const KEY_TYPES = [-7, -257];
+
 type Credential = { credential_id: string; transports: string };
 
 /** Transports are stored as a JSON array. */
@@ -39,6 +46,7 @@ export function registrationOptions(
     userDisplayName: user.name,
     timeout: TIMEOUT_MS,
     attestationType: "none",
+    supportedAlgorithmIDs: KEY_TYPES,
     excludeCredentials: descriptors(existing),
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
   });
@@ -91,6 +99,7 @@ export async function verifyRegistration(
       expectedOrigin: cfg.origin,
       expectedRPID: cfg.rpId,
       requireUserVerification: true,
+      supportedAlgorithmIDs: KEY_TYPES,
     });
     if (!r.verified) throw new Error("not verified");
     const { credential, credentialBackedUp } = r.registrationInfo;

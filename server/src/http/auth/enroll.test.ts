@@ -18,7 +18,7 @@ import {
 } from "../../auth/testkit.ts";
 
 type Start = {
-  passkey: CreationOptions;
+  passkey: CreationOptions & { pubKeyCredParams: { alg: number }[] };
   totp: { secret: string; uri: string };
 };
 
@@ -82,6 +82,28 @@ describe("enrollment", () => {
     // The passkey opens a session on its own afterwards.
     const other = new Browser(t.app);
     assert.equal((await passkeyLogin(other, o.authenticator)).status, 200);
+  });
+
+  it("offers ES256 and RS256 only, and refuses a passkey of another key type", async () => {
+    const t = testApp();
+    const b = new Browser(t.app);
+    const token = newLink(t.db);
+    const s = await start(b, token);
+    assert.deepEqual(
+      s.passkey.pubKeyCredParams.map((p) => p.alg),
+      [-7, -257],
+    );
+    const other = await b.post("/auth/enroll/finish", {
+      token,
+      password: PASSWORD,
+      factor: {
+        type: "passkey",
+        name: "Nova",
+        response: new SoftAuthenticator().register(s.passkey, { ed25519: true }),
+      },
+    });
+    assert.equal(other.status, 401, "a key type that was not offered is refused");
+    assert.equal(count(t, "accounts"), 0);
   });
 
   it("creates the account with an authenticator code", async () => {
