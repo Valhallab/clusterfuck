@@ -15,8 +15,8 @@ import { type App, createOwner, type Owner, open, ROOT, skip, startApp } from ".
 /** The screen, in CSS pixels: as tall as its content, small enough to be read in a README. */
 const SCREEN = { width: 1280, height: 736 };
 const SCALE = 2;
-/** Where the cut meets the top and the bottom: between the texts, across the charts. */
-const CUT = { top: 560, bottom: 860 };
+/** Where the cut meets the top and the bottom: through the middle of the screen. */
+const CUT = { top: 490, bottom: 790 };
 /** Transparent edge that leaves room for the shadow. */
 const EDGE = 24;
 
