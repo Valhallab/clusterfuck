@@ -1,0 +1,91 @@
+import type { HTMLAttributes, ReactNode } from "react";
+import { Brand } from "./brand.tsx";
+import { cx } from "./cx.ts";
+import { Panel } from "./panel.tsx";
+
+export type PageHeadProps = {
+  title: ReactNode;
+  /** One line under the title. */
+  subtitle?: ReactNode;
+  /** Controls on the right (a `Segmented`, the main key). They go under the title on phones. */
+  children?: ReactNode;
+};
+
+/** The heading of a screen. */
+export function PageHead({ title, subtitle, children }: PageHeadProps) {
+  return (
+    <header className="flex flex-wrap items-end gap-3.5 px-1 pt-1.5 pb-4.5 phone:gap-2.5 phone:px-0.5 phone:pt-2.5 phone:pb-3.5">
+      <div className="phone:w-full">
+        <h1 className="text-4xl leading-[1.1] font-medium tracking-[-0.02em] phone:text-3xl">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-1.25 text-sm text-ink-3">{subtitle}</p>}
+      </div>
+      <span className="flex-1 phone:hidden" />
+      {children}
+    </header>
+  );
+}
+
+/** The filter bar above a list: a `SearchField` first, then small keys. */
+export function Toolbar({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cx(
+        "mb-3 flex flex-wrap items-center gap-2 [&>.field-box]:max-w-80 [&>.field-box]:min-w-45 [&>.field-box]:flex-1 phone:[&>.field-box]:-order-1 phone:[&>.field-box]:max-w-none phone:[&>.field-box]:basis-full",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+/** What a list or a screen shows when it has nothing: a sentence, and what to do next. */
+export function Empty({
+  title,
+  children,
+  action,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="grid justify-items-center gap-1.5 px-4 py-10 text-center">
+      <b className="font-semibold">{title}</b>
+      {children && <p className="max-w-[46ch] text-ink-3">{children}</p>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+/** The sign-in layout: one panel in the middle of the screen, under the brand. */
+export function Gate({
+  title,
+  subtitle,
+  children,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <main className="grid min-h-dvh place-items-center px-4 py-6">
+      <Panel className="w-full max-w-95 p-6.5 phone:p-6.5">
+        <Brand />
+        <h1 className="mt-4.5 mb-1 text-2xl font-medium tracking-[-0.015em]">{title}</h1>
+        {subtitle && <p className="mb-4.5 text-ink-3">{subtitle}</p>}
+        {children}
+      </Panel>
+    </main>
+  );
+}
+
+/** A hairline with a word in the middle ("ou"). */
+export function Divider({ children }: { children?: ReactNode }) {
+  return (
+    <div className="my-3 flex items-center gap-2.5 text-xs text-ink-3 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      {children}
+    </div>
+  );
+}

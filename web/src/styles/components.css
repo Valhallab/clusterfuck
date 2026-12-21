@@ -1,0 +1,268 @@
+/*
+ * What utilities cannot say in a class list: icon defaults, the chart grid, pressed and hover
+ * states shared by many components, long text. Class names never look like an advert or a
+ * cookie notice (blockers hide those).
+ */
+@layer components {
+  /* Lucide icons: 16 px and the mockups' stroke, unless a component says otherwise. */
+  svg.lucide {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    stroke-width: 1.75;
+  }
+
+  /* The main action key: a light spreads from the press point. Nowhere else. */
+  .action-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    &::before {
+      content: "";
+      position: absolute;
+      left: var(--press-x, 50%);
+      top: var(--press-y, 50%);
+      width: 240%;
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      border-radius: 50%;
+      background: var(--sheen);
+      scale: 0;
+      opacity: 0;
+    }
+    &[data-run]::before {
+      animation: action-sheen 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+  }
+  @keyframes action-sheen {
+    0% {
+      scale: 0;
+      opacity: 1;
+    }
+    55% {
+      opacity: 0.6;
+    }
+    100% {
+      scale: 1;
+      opacity: 0;
+    }
+  }
+
+  /* Status lights with their halo. */
+  .led-live {
+    box-shadow: var(--sh-led-on), 0 0 0 2px color-mix(in srgb, var(--st-done) 22%, transparent);
+  }
+  .led-work {
+    box-shadow: var(--sh-led-on), 0 0 0 2px color-mix(in srgb, var(--st-progress) 22%, transparent);
+  }
+
+  /* Dots. A hairline in the text colour keeps an accent dot visible whatever the accent. */
+  .dot-ring {
+    box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  }
+  .dot-accent {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .dot-matrix {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows), 8px);
+    gap: 6px 4px;
+    justify-content: space-between;
+    align-items: end;
+    & > .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dot-off);
+    }
+    & > .dot-solid {
+      background: var(--dot-on);
+    }
+    & > .dot-ring {
+      background: none;
+    }
+    & > .dot-accent {
+      background: var(--accent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 15%, transparent);
+    }
+    @variant phone {
+      grid-template-rows: repeat(var(--rows), 6px);
+      gap: 4px 3.2px;
+      & > .dot {
+        width: 6px;
+        height: 6px;
+      }
+    }
+  }
+
+  /* A box around a bare input: the box shows the focus ring, not the input inside it. */
+  .field-box:has(:is(input, textarea):focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* Rows: a hairline between two rows, a hover tint on rows that are links. */
+  .row {
+    border-radius: var(--radius-key);
+  }
+  .row + .row {
+    box-shadow: 0 -1px 0 var(--line);
+    border-radius: 0;
+  }
+  .row-link {
+    @media (hover: hover) {
+      &:hover {
+        background: var(--row-hover);
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+      border-radius: var(--radius-key);
+    }
+  }
+  .fold[open] .fold-chevron {
+    rotate: 180deg;
+  }
+  .fold-chevron {
+    transition: rotate 0.15s ease;
+  }
+
+  /* Modal window: the browser's dialog, centred, with our scrim. */
+  .dialog {
+    max-width: calc(100vw - 2rem);
+    margin: auto;
+    border: 0;
+    &::backdrop {
+      background: var(--scrim);
+    }
+    &[open] {
+      animation: dialog-in 0.16s ease-out;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  /* The page behind an open window does not scroll. */
+  html:has(dialog.dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* Long text. */
+  .prose {
+    max-width: 68ch;
+    color: var(--ink-2);
+    font-size: var(--text-md);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    & > * + * {
+      margin-top: 0.65em;
+    }
+    & :is(h1, h2, h3, h4) {
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.3;
+      margin-top: 1.25em;
+      margin-bottom: 0.45em;
+    }
+    & > :first-child {
+      margin-top: 0;
+    }
+    & h1 {
+      font-size: 1.0625rem;
+    }
+    & h2 {
+      font-size: 0.9375rem;
+    }
+    & :is(h3, h4) {
+      font-size: var(--text-base);
+    }
+    & :is(ul, ol) {
+      padding-left: 18px;
+      display: grid;
+      gap: 3px;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & li::marker {
+      color: var(--ink-3);
+    }
+    & a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--ink-3);
+      text-underline-offset: 2px;
+    }
+    & strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    & code {
+      font-family: var(--mono);
+      font-size: var(--text-mono);
+      color: var(--ink);
+    }
+    & :not(pre) > code {
+      padding: 1px 5px;
+      border-radius: var(--radius-chip);
+      background: var(--well);
+    }
+    & pre {
+      padding: 10px 12px;
+      border-radius: var(--radius-card);
+      background: var(--well);
+      box-shadow: var(--sh-well);
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    & blockquote {
+      padding-left: 12px;
+      border-left: 2px solid var(--line);
+      color: var(--ink-3);
+    }
+    & hr {
+      border: 0;
+      height: 1px;
+      background: var(--line);
+      margin: 1.2em 0;
+    }
+    & table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-size: var(--text-base);
+    }
+    & :is(th, td) {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    & th {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    & img {
+      max-width: 100%;
+      height: auto;
+      border-radius: var(--radius-key);
+    }
+  }
+
+  /* The dot on a phone tab: ringed in the bar's colour so it reads on the icon. */
+  .tab-pip {
+    box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+}

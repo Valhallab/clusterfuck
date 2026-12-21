@@ -1,0 +1,228 @@
+import { CircleAlert, Search } from "lucide-react";
+import {
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
+  useId,
+} from "react";
+import { useT } from "@/i18n/index.ts";
+import { cx } from "./cx.ts";
+import { Kbd } from "./marks.tsx";
+
+export type FieldProps = {
+  /** Icon before the text. */
+  icon?: ReactNode;
+  label: ReactNode;
+  hint?: ReactNode;
+  /** The control: a `Switch`, a `Key`, a `Segmented`... */
+  children?: ReactNode;
+  /** `id` given to the label text, to name the control with `aria-labelledby`. */
+  labelId?: string;
+  className?: string;
+};
+
+/** A settings line: a name, a hint and a control at the end. Lines are separated by hairlines. */
+export function Field({ icon, label, hint, children, labelId, className }: FieldProps) {
+  return (
+    <div
+      className={cx(
+        "flex items-center gap-3 border-b border-line py-2.75 first:pt-0 last:border-0 last:pb-0 phone:flex-wrap",
+        className,
+      )}
+    >
+      {icon}
+      <div className="min-w-0 flex-1 phone:min-w-37.5">
+        <b id={labelId} className="block font-semibold">
+          {label}
+        </b>
+        {hint && <small className="text-xs text-ink-3">{hint}</small>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+type Described = {
+  label: ReactNode;
+  hint?: ReactNode;
+  /** What is wrong and how to fix it. Shown under the field and read out. */
+  error?: ReactNode;
+};
+
+/** What went wrong and how to fix it, read out when it appears. */
+export function ErrorText({
+  id,
+  className,
+  children,
+}: {
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      className={cx(
+        "flex items-start gap-1.5 text-xs text-danger [&>svg]:mt-px [&>svg]:size-3.5 [&>svg]:flex-none",
+        className,
+      )}
+    >
+      <CircleAlert aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function Described({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: Described & { id: string; children: ReactNode }) {
+  return (
+    <div className="mb-3 last:mb-0">
+      <label htmlFor={id} className="mb-1.5 block font-medium">
+        {label}
+      </label>
+      {children}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink-3">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <ErrorText id={`${id}-error`} className="mt-1.5">
+          {error}
+        </ErrorText>
+      )}
+    </div>
+  );
+}
+
+const describedBy = (id: string, hint: unknown, error: unknown) =>
+  error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+
+const INPUT =
+  "well block w-full rounded-key px-3 text-ink placeholder:text-ink-3 aria-invalid:outline-2 aria-invalid:outline-danger disabled:opacity-50";
+
+export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> &
+  Described & {
+    /** Monospace text (codes, tokens, identifiers). */
+    mono?: boolean;
+    /** A small key at the end of the field, over it (show the password). */
+    end?: ReactNode;
+    ref?: Ref<HTMLInputElement>;
+  };
+
+/** A labelled one-line text input, engraved. 16 px text on phones so the browser does not zoom. */
+export function TextField({ label, hint, error, mono, end, className, ...rest }: TextFieldProps) {
+  const id = useId();
+  const input = (
+    <input
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, hint, error)}
+      className={cx(
+        INPUT,
+        "h-10 coarse:h-11",
+        mono && "font-mono",
+        Boolean(end) && "pr-11",
+        className,
+      )}
+      {...rest}
+    />
+  );
+  return (
+    <Described id={id} label={label} hint={hint} error={error}>
+      {end ? (
+        <div className="relative">
+          {input}
+          <span className="absolute inset-y-0 right-0 flex w-11 items-center justify-center">
+            {end}
+          </span>
+        </div>
+      ) : (
+        input
+      )}
+    </Described>
+  );
+}
+
+export type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> &
+  Described & { ref?: Ref<HTMLTextAreaElement> };
+
+/** A labelled multi-line text input. */
+export function TextArea({ label, hint, error, className, rows = 4, ...rest }: TextAreaProps) {
+  const id = useId();
+  return (
+    <Described id={id} label={label} hint={hint} error={error}>
+      <textarea
+        id={id}
+        rows={rows}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        className={cx(INPUT, "min-h-20 resize-y py-2.5 leading-normal", className)}
+        {...rest}
+      />
+    </Described>
+  );
+}
+
+export type SearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  /** Name of the field for assistive technology; also the placeholder when none is given. */
+  label: string;
+  ref?: Ref<HTMLInputElement>;
+};
+
+/** A search or filter input, engraved, with its magnifier. */
+export function SearchField({ label, className, placeholder, ...rest }: SearchFieldProps) {
+  return (
+    <label
+      className={cx(
+        "field-box well flex h-8.5 items-center gap-2 rounded-key px-2.5 text-ink-3 coarse:h-11",
+        className,
+      )}
+    >
+      <Search aria-hidden />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        className="min-w-0 flex-1 self-stretch bg-transparent text-ink outline-none placeholder:text-ink-3"
+        {...rest}
+      />
+    </label>
+  );
+}
+
+/** The search entry of the sidebar: looks like the field, opens the search when pressed. */
+export function SearchTrigger({
+  label,
+  shortcut,
+  onClick,
+  className,
+}: {
+  label?: string;
+  shortcut?: string;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "well hit flex h-8.5 w-full items-center gap-2 rounded-key px-2.5 text-left text-ink-3",
+        className,
+      )}
+    >
+      <Search aria-hidden />
+      <span className="flex-1">{label ?? t("action.search")}</span>
+      {shortcut && <Kbd>{shortcut}</Kbd>}
+    </button>
+  );
+}

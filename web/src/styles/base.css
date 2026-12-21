@@ -1,0 +1,67 @@
+/* Page defaults on top of the Tailwind reset. */
+@layer base {
+  html {
+    background: var(--desk);
+    /* Room for the fixed phone tab bar when the browser scrolls to an anchor or a focused field. */
+    scroll-padding-bottom: 96px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font: 400 var(--text-base) / 1.45 var(--sans);
+    color: var(--ink);
+    background: var(--desk);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    min-height: 100dvh;
+  }
+  /* Themed scrollbars everywhere. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink-3) 60%, transparent) transparent;
+  }
+  button,
+  [role="button"],
+  a,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  /* One focus ring for everything, in the text colour so it shows on any accent. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  /* 16 px and more on touch screens: phones zoom into a field with smaller text. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 1rem;
+    }
+  }
+  /* No double-tap zoom delay on controls. */
+  button,
+  a,
+  summary,
+  label,
+  [role="slider"] {
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

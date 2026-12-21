@@ -1,0 +1,25 @@
+# Minimal Clusterfuck deployment. Put your own HTTPS reverse proxy in front of it.
+# Copy this file, then copy .env.example to .env next to it and fill the values in.
+services:
+  clusterfuck:
+    build: .. # or: image: <your registry>/clusterfuck:<tag>
+    restart: unless-stopped
+    # Reachable from this machine only: the proxy is the only way in from outside.
+    ports:
+      - "127.0.0.1:4610:4610"
+    env_file: .env
+    volumes:
+      - data:/data # the database lives here
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 200
+    stop_grace_period: 10s
+
+volumes:
+  data:

@@ -1,0 +1,249 @@
+/*
+ * Design tokens. Colours, reliefs and radii come from the validated mockups: change a value here
+ * only on a design decision. Components never write a colour themselves, they use these tokens
+ * through the Tailwind theme below (bg-panel, text-ink-3, shadow-key, rounded-key...).
+ */
+
+:root {
+  --sans: "Instrument Sans", "Instrument Sans Fallback", system-ui, sans-serif;
+  --mono: "Departure Mono", "Departure Mono Fallback", ui-monospace, monospace;
+
+  /* Ticket states: fixed, never tied to the accent. */
+  --st-progress: #D99A00;
+  --st-review: #3F83F0;
+  --st-done: #2BA862;
+  --st-urgent: #E0474C;
+  /* Mark drawn inside a filled state glyph. */
+  --on-state: #FFFFFF;
+
+  /* Accent: the default (lime). The appearance store overrides these five on the root element
+     (see accent.ts, which computes them for any chosen colour). */
+  --accent: #C6F135;
+  --accent-hi: #D1F45D;
+  --accent-ink: #182100;
+
+  /* The dark key keeps its colours in both themes. */
+  --key-dark-a: #34363C;
+  --key-dark-b: #1B1C20;
+  --key-dark-ink: #FFFFFF;
+  --sh-key-accent: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.16), 0 1px 1px rgba(0,0,0,.25), 0 4px 9px -3px rgba(0,0,0,.3);
+  --sh-key-accent-down: inset 0 2px 3px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.3), 0 1px 0 rgba(0,0,0,.2);
+  --sh-key-dark: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3), 0 4px 9px -3px rgba(0,0,0,.35);
+  --sh-hot: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.18);
+  --sh-swatch: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.3);
+  --sh-led: inset 0 1px 1px rgba(0,0,0,.25);
+  --sh-led-on: inset 0 -1px 1px rgba(0,0,0,.25);
+  /* Light that spreads on the main action key when pressed. */
+  --sheen: radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,.22) 45%, rgba(255,255,255,0) 72%);
+}
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --desk: #E3E4E8;
+  --panel: #F1F2F4;
+  --panel-2: #F8F8F9;
+  --well: #D9DADF;
+  --key-a: #FFFFFF;
+  --key-b: #ECEDF0;
+  --ink: #15171B;
+  --ink-2: #4B4F58;
+  /* Mockup value #868A93 darkened to reach 4.5:1 on every surface (decision 2026-12-21). */
+  --ink-3: #5C5F67;
+  --line: rgba(21,23,27,.09);
+  --dot-off: #CDCED4;
+  --dot-on: var(--ink);
+  --sh-raised: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(21,23,27,.05), 0 1px 2px rgba(21,23,30,.10), 0 10px 26px -12px rgba(21,23,30,.28);
+  --sh-key: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(21,23,27,.10), 0 1px 1px rgba(21,23,30,.14), 0 3px 6px -2px rgba(21,23,30,.16);
+  --sh-key-down: inset 0 1px 2px rgba(21,23,30,.22), inset 0 0 0 1px rgba(21,23,30,.05);
+  --sh-well: inset 0 1px 2px rgba(21,23,30,.18), inset 0 0 0 1px rgba(21,23,30,.04), 0 1px 0 rgba(255,255,255,.9);
+  --sh-float: inset 0 1px 0 #fff, 0 2px 4px rgba(21,23,30,.10), 0 18px 44px -12px rgba(21,23,30,.38);
+  /* Text-safe red for error messages (the urgent red is for glyphs). */
+  --danger: #AA363A;
+  --scrim: rgba(21,23,27,.34);
+  --row-hover: rgba(21,23,27,.045);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #111215;
+  --panel: #1A1B1F;
+  --panel-2: #202126;
+  --well: #0B0C0E;
+  --key-a: #2A2B31;
+  --key-b: #202126;
+  --ink: #ECEDEF;
+  --ink-2: #A5A8B0;
+  /* Mockup value #6D7079 lightened to reach 4.5:1 on every surface (decision 2026-12-21). */
+  --ink-3: #85888F;
+  --line: rgba(255,255,255,.07);
+  --dot-off: #2E3036;
+  --dot-on: #D7D9DD;
+  --sh-raised: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -1px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.5), 0 14px 30px -14px rgba(0,0,0,.75);
+  --sh-key: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 1px rgba(0,0,0,.55), 0 3px 7px -2px rgba(0,0,0,.6);
+  --sh-key-down: inset 0 1px 3px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.3);
+  --sh-well: inset 0 1px 3px rgba(0,0,0,.75), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.05);
+  --sh-float: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.5), 0 22px 48px -12px rgba(0,0,0,.85);
+  --danger: #E35B60;
+  --scrim: rgba(0,0,0,.62);
+  --row-hover: rgba(255,255,255,.045);
+}
+
+/* The mockups switch to the phone layout at 860 px and below. */
+@custom-variant phone (@media (max-width: 860px));
+@custom-variant desk (@media (min-width: 860.02px));
+@custom-variant coarse (@media (pointer: coarse));
+/* The phone layout, also in a panel too narrow for one line, whatever the window. */
+@custom-variant narrow-row {
+  @media (max-width: 860px) {
+    @slot;
+  }
+  @container (max-width: 26rem) {
+    @slot;
+  }
+}
+@custom-variant narrow-chart {
+  @media (max-width: 860px) {
+    @slot;
+  }
+  @container (max-width: 34rem) {
+    @slot;
+  }
+}
+/* A direct child of a list row that stacks on phones (title on its own line). */
+@custom-variant stacked {
+  @media (max-width: 860px) {
+    .row-stack > & {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  /* Only the tokens: the default Tailwind palette, shadows and type scale are removed on purpose. */
+  --color-*: initial;
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-dot-off: var(--dot-off);
+  --color-dot-on: var(--dot-on);
+  --color-accent: var(--accent);
+  --color-accent-hi: var(--accent-hi);
+  --color-accent-ink: var(--accent-ink);
+  --color-st-progress: var(--st-progress);
+  --color-st-review: var(--st-review);
+  --color-st-done: var(--st-done);
+  --color-st-urgent: var(--st-urgent);
+  --color-on-state: var(--on-state);
+  --color-danger: var(--danger);
+
+  --shadow-*: initial;
+  --shadow-key: var(--sh-key);
+  --shadow-well: var(--sh-well);
+  --shadow-float: var(--sh-float);
+  --shadow-hot: var(--sh-hot);
+  --shadow-swatch: var(--sh-swatch);
+  --shadow-led: var(--sh-led);
+
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --font-weight-key: 550;
+
+  /* Type scale of the mockups (13 px body). In rem so the reader's own text size is respected. */
+  --text-*: initial;
+  --text-mono: 0.6875rem; /* 11 */
+  --text-2xs: 0.71875rem; /* 11.5 */
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.78125rem; /* 12.5 */
+  --text-base: 0.8125rem; /* 13 */
+  --text-md: 0.84375rem; /* 13.5 */
+  --text-lg: 0.875rem; /* 14 */
+  --text-xl: 1.1875rem; /* 19 */
+  --text-2xl: 1.375rem; /* 22 */
+  --text-3xl: 1.4375rem; /* 23 */
+  --text-4xl: 1.625rem; /* 26 */
+  --text-figure: 2.75rem; /* 44 */
+
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-chip: 5px;
+  --radius-hot: 6px;
+  --radius-key-sm: 8px;
+  --radius-key: 10px;
+  --radius-seg: 11px;
+  --radius-card: 12px;
+  --radius-tab: 13px;
+  --radius-panel-sm: 16px;
+  --radius-panel: 18px;
+  --radius-full: 9999px;
+}
+
+/* Surfaces shared by many components. */
+@utility key-face {
+  background-image: linear-gradient(var(--key-a), var(--key-b));
+  box-shadow: var(--sh-key);
+}
+@utility key-face-accent {
+  color: var(--accent-ink);
+  background-image: linear-gradient(var(--accent-hi), var(--accent));
+  box-shadow: var(--sh-key-accent);
+  --press-shadow: var(--sh-key-accent-down);
+}
+@utility key-face-dark {
+  color: var(--key-dark-ink);
+  background-image: linear-gradient(var(--key-dark-a), var(--key-dark-b));
+  box-shadow: var(--sh-key-dark);
+}
+@utility well {
+  background-color: var(--well);
+  box-shadow: var(--sh-well);
+}
+@utility raised {
+  background-color: var(--panel);
+  box-shadow: var(--sh-raised);
+}
+/* Anything pressed like a key: hover, pressed and disabled states of the faces above. */
+@utility pressable {
+  transition: box-shadow 0.12s ease, transform 0.12s ease, filter 0.12s ease;
+  &:disabled,
+  &[aria-disabled="true"]:not([aria-busy="true"]) {
+    opacity: 0.5;
+  }
+  &:not(:disabled, [aria-disabled="true"]) {
+    @media (hover: hover) {
+      &:hover {
+        filter: brightness(1.035);
+      }
+    }
+    &:active {
+      box-shadow: var(--press-shadow, var(--sh-key-down));
+      transform: translateY(1px);
+    }
+  }
+}
+/* A tick bar as wide as its container, its ticks with it. */
+@utility tick-bar-fill {
+  flex: 1;
+  & > i {
+    flex: 1;
+    width: auto;
+  }
+}
+/* Touch target of at least 44 px around a smaller control, without changing how it looks. */
+@utility hit {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
