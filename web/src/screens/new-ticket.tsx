@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import type { Priority, TicketState } from "#shared/common.ts";
 import type { TicketDetail } from "#shared/tickets.ts";
 import { useT } from "@/i18n/index.ts";
@@ -9,16 +8,8 @@ import { MAX } from "@/lib/constants.ts";
 import { useDraft } from "@/lib/drafts.ts";
 import { notify } from "@/lib/notices.ts";
 import { labelsQuery, projectsQuery, refreshLists, spacesQuery } from "@/lib/query.ts";
-import { PATHS, ticketPath } from "@/shell/nav.ts";
-import {
-  Dialog,
-  Key,
-  MainActionKey,
-  SelectMenu,
-  TextArea,
-  TextField,
-  usePageTurn,
-} from "@/ui/index.ts";
+import { ticketPath } from "@/shell/nav.ts";
+import { Dialog, MainActionKey, SelectMenu, TextArea, TextField, usePageTurn } from "@/ui/index.ts";
 import type { NewTicketDefaults } from "./actions.ts";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { LabelMenu, PriorityMenu, ProjectMenu, StateMenu } from "./ticket-fields.tsx";
@@ -48,7 +39,6 @@ export default function NewTicket({
   onClose: () => void;
 }) {
   const t = useT();
-  const navigate = useNavigate();
   const { data: spaces = [] } = useQuery(spacesQuery);
   const { data: projects = [] } = useQuery(projectsQuery);
   const { data: labels = [] } = useQuery(labelsQuery);
@@ -66,26 +56,6 @@ export default function NewTicket({
       : (spaces.find((item) => item.key === chosen) ?? spaces[0])?.key;
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
 
-  if (spaces.length === 0)
-    return (
-      <Dialog
-        open
-        onOpenChange={onClose}
-        title={t("action.newTicket")}
-        description={t("space.first.text")}
-        footer={
-          <Key
-            variant="primary"
-            onClick={() => {
-              onClose();
-              void navigate(PATHS.tickets);
-            }}
-          >
-            {t("space.first.title")}
-          </Key>
-        }
-      />
-    );
   return (
     <Dialog
       open
@@ -168,14 +138,12 @@ export default function NewTicket({
               space={space}
             />
           )}
-          {labels.length > 0 && (
-            <LabelMenu
-              alone
-              value={draft.labels}
-              onChange={(names) => set({ labels: names })}
-              labels={labels}
-            />
-          )}
+          <LabelMenu
+            alone
+            value={draft.labels}
+            onChange={(names) => set({ labels: names })}
+            labels={labels}
+          />
         </div>
         <FormProblem>{problems.form}</FormProblem>
       </Form>

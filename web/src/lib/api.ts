@@ -75,7 +75,7 @@ export const api = {
   get: <T>(path: string, signal?: AbortSignal) => send<T>("GET", path, undefined, { signal }),
   post: <T>(path: string, body: unknown = {}) => send<T>("POST", path, body),
   patch: <T>(path: string, body: unknown, init?: RequestInit) => send<T>("PATCH", path, body, init),
-  delete: (path: string) => send<void>("DELETE", path),
+  delete: <T = void>(path: string) => send<T>("DELETE", path),
 };
 
 /** `/api/v1` path with its query string: a list repeats its key, empty values are left out. */

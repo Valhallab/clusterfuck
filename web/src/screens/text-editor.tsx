@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { useT } from "@/i18n/index.ts";
+import { api } from "@/lib/api.ts";
 import { MAX } from "@/lib/constants.ts";
 import { useDraft } from "@/lib/drafts.ts";
 import { Canceled } from "@/lib/errors.ts";
@@ -24,6 +25,24 @@ export type TextEditorProps = {
 
 /** Thrown by `onSave` when somebody else changed the text since it was opened. */
 export class Changed extends Error {}
+
+/**
+ * Saves texts of a ticket or of a project. It is read again before a long text is replaced: an
+ * agent may have rewritten it. Resolves to what the server now has.
+ */
+export async function saveTexts<Detail extends object>(
+  path: string,
+  opened: Detail,
+  patch: Partial<Detail>,
+  overwrite: boolean,
+): Promise<Detail> {
+  if (!overwrite) {
+    const now = await api.get<Detail>(path);
+    for (const field of Object.keys(patch) as (keyof Detail)[])
+      if (now[field] !== opened[field] && now[field] !== patch[field]) throw new Changed();
+  }
+  return api.patch<Detail>(path, patch);
+}
 
 /** A long text being changed in place: Ctrl+Enter saves, the draft survives a change of page. */
 export function TextEditor({

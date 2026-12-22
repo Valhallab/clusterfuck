@@ -6,6 +6,8 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
   useId,
+  useRef,
+  useState,
 } from "react";
 import { useT } from "@/i18n/index.ts";
 import { cx } from "./cx.ts";
@@ -149,6 +151,63 @@ export function TextField({ label, hint, error, mono, end, className, ...rest }:
         input
       )}
     </Described>
+  );
+}
+
+/** The days a field takes. Without them, a browser accepts a year of six digits. */
+export const DAY_LIMITS = { min: "2000-01-01", max: "2099-12-31" } as const;
+
+export type DateInputProps = {
+  /** `YYYY-MM-DD`, or `null` for none. */
+  value: string | null;
+  onValueChange: (day: string | null) => void;
+  "aria-label": string;
+};
+
+/**
+ * A day in a line of properties, engraved. A day picked in the browser's calendar counts at once;
+ * a typed one goes through other days on the way (year 2, 20, 202): it counts once the field is
+ * left, or on Enter.
+ */
+export function DateInput({ value, onValueChange, ...rest }: DateInputProps) {
+  const [text, setText] = useState(value ?? "");
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(value ?? "");
+  }
+  const typing = useRef(false);
+  const settle = (input: HTMLInputElement) => {
+    typing.current = false;
+    // Half a date, or a day out of the limits: back to the one it had.
+    if (!input.validity.valid) {
+      input.value = value ?? "";
+      setText(value ?? "");
+    } else if (input.value !== (value ?? "")) onValueChange(input.value || null);
+  };
+  return (
+    <input
+      type="date"
+      {...DAY_LIMITS}
+      value={text}
+      onPointerDown={() => {
+        typing.current = false;
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") settle(event.currentTarget);
+        else typing.current = true;
+      }}
+      onChange={(event) => {
+        setText(event.target.value);
+        if (!typing.current) settle(event.target);
+      }}
+      onBlur={(event) => settle(event.target)}
+      className={cx(
+        "well h-7 min-w-0 rounded-key-sm px-2 font-mono text-mono coarse:my-1.5 coarse:h-11",
+        text ? "text-ink" : "text-ink-3",
+      )}
+      {...rest}
+    />
   );
 }
 

@@ -8,6 +8,7 @@ import {
   FolderKanban,
   KeyRound,
   LifeBuoy,
+  List,
   ListChecks,
   Pencil,
   Plus,
@@ -222,6 +223,10 @@ export default function Demo() {
         { name: d("agent.lab"), state: "off", since: "3 h" },
       ]}
       user={{ name: "Camille R.", role: d("owner"), initials: "CR" }}
+      creations={[
+        { icon: List, label: t("action.newTicket"), note: "C" },
+        { icon: FolderKanban, label: t("action.newProject") },
+      ]}
     >
       <PageHead title={d("title")} subtitle={d("subtitle")}>
         <Key asChild size="sm">

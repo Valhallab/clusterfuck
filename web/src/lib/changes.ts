@@ -1,5 +1,6 @@
 /** Changes made on screen: shown at once, taken back with a message when the server refuses. */
 import { type InfiniteData, useMutation } from "@tanstack/react-query";
+import type { ProjectDetail, UpdateProjectInput } from "#shared/projects.ts";
 import type { OwnerRequest } from "#shared/requests.ts";
 import type { TicketDetail, TicketPage, TicketRow, UpdateTicketInput } from "#shared/tickets.ts";
 import { useT } from "@/i18n/index.ts";
@@ -7,7 +8,7 @@ import { ticketPath } from "@/shell/nav.ts";
 import { api, apiPath } from "./api.ts";
 import { Canceled, errorText } from "./errors.ts";
 import { notify } from "./notices.ts";
-import { queryClient, refreshLists, refreshTicket, ticketQuery } from "./query.ts";
+import { projectQuery, queryClient, refreshLists, refreshTicket, ticketQuery } from "./query.ts";
 
 /** Shows a refused action as a notice. */
 export function useReport(): (error: unknown) => void {
@@ -17,46 +18,55 @@ export function useReport(): (error: unknown) => void {
   };
 }
 
-export type TicketChange = {
-  patch: UpdateTicketInput;
-  /** What the ticket looks like once changed, until the server's answer. */
-  preview?: Partial<TicketDetail>;
+type Change<Patch, Detail> = {
+  patch: Patch;
+  /** What the ticket or the project looks like once changed, until the server's answer. */
+  preview?: Partial<Detail>;
 };
+export type TicketChange = Change<UpdateTicketInput, TicketDetail>;
+export type ProjectChange = Change<UpdateProjectInput, ProjectDetail>;
 
-/** Changes a ticket. Its changes are sent one after the other, in the order they were made. */
-export function useTicketChange(key: string) {
+/** Changes a ticket. */
+export const useTicketChange = (key: string) =>
+  useDetailChange<UpdateTicketInput, TicketDetail>(`/tickets/${key}`, ticketQuery(key).queryKey);
+/** Changes a project. */
+export const useProjectChange = (key: string) =>
+  useDetailChange<UpdateProjectInput, ProjectDetail>(
+    `/projects/${key}`,
+    projectQuery(key).queryKey,
+  );
+
+/** The changes of one page are sent one after the other, in the order they were made. */
+function useDetailChange<Patch, Detail extends object>(path: string, queryKey: readonly string[]) {
   const report = useReport();
-  const { queryKey } = ticketQuery(key);
   return useMutation({
-    mutationKey: ["ticket", key],
-    scope: { id: `ticket ${key}` },
-    mutationFn: ({ patch }: TicketChange) =>
-      api.patch<TicketDetail>(apiPath(`/tickets/${key}`), patch),
+    mutationKey: queryKey,
+    scope: { id: path },
+    mutationFn: ({ patch }: Change<Patch, Detail>) => api.patch<Detail>(apiPath(path), patch),
     onMutate: async ({ preview }) => {
       await queryClient.cancelQueries({ queryKey });
-      const before = queryClient.getQueryData(queryKey);
+      const before = queryClient.getQueryData<Detail>(queryKey);
       if (!before || !preview) return undefined;
       queryClient.setQueryData(queryKey, { ...before, ...preview });
       // Only the fields this change touched: another change may have been made meanwhile.
       return Object.fromEntries(
-        Object.keys(preview).map((field) => [field, before[field as keyof TicketDetail]]),
-      ) as Partial<TicketDetail>;
+        Object.keys(preview).map((field) => [field, before[field as keyof Detail]]),
+      ) as Partial<Detail>;
     },
     onError: (error, _change, undo) => {
-      if (undo)
-        queryClient.setQueryData(queryKey, (now) => (now ? { ...now, ...undo } : undefined));
+      if (undo) queryClient.setQueryData<Detail>(queryKey, (now) => now && { ...now, ...undo });
       report(error);
     },
-    onSuccess: (ticket) => {
+    onSuccess: (detail) => {
       // Another change is waiting: its preview must not be overwritten by this answer.
-      if (queryClient.isMutating({ mutationKey: ["ticket", key] }) <= 1)
-        queryClient.setQueryData(queryKey, ticket);
+      if (queryClient.isMutating({ mutationKey: queryKey }) <= 1)
+        queryClient.setQueryData<Detail>(queryKey, detail);
     },
-    onSettled: (_ticket, error) => {
+    onSettled: (_detail, error) => {
       // Once, after the last of the changes made in a row.
-      if (queryClient.isMutating({ mutationKey: ["ticket", key] }) > 1) return;
+      if (queryClient.isMutating({ mutationKey: queryKey }) > 1) return;
       refreshLists();
-      // An accepted change came back with the whole ticket; after a refusal, read it.
+      // An accepted change came back with everything; after a refusal, read it.
       if (error) return queryClient.invalidateQueries({ queryKey });
     },
   });

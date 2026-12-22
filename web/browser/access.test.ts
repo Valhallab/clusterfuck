@@ -356,6 +356,31 @@ describe("access: password and code", { skip }, () => {
     assert.deepEqual(await unexpected(watched), []);
     await watched.close();
   });
+
+  test("without any space, a new project asks for one first, then goes on", async () => {
+    const { page, close } = await open(app, "/", owner.signedIn);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("menuitem", { name: "New project" }).click();
+    const first = page.getByRole("dialog", { name: "Create your first space" });
+    await first.getByLabel("Name").fill("Nova Lab");
+    assert.equal(await first.getByLabel("Prefix").inputValue(), "NL");
+    await first.getByRole("button", { name: "Create the space" }).click();
+    await page.getByRole("dialog", { name: "New project" }).waitFor();
+    assert.equal(await first.count(), 0);
+    await page.keyboard.press("Escape");
+    // The next ones, from the same menu: the prefix already taken is said next to its field.
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("menuitem", { name: "New space" }).click();
+    const next = page.getByRole("dialog", { name: "New space" });
+    await next.getByLabel("Name").fill("New Lands");
+    await next.getByRole("button", { name: "Create the space" }).click();
+    await next.getByText("Already used.").waitFor();
+    await next.getByLabel("Prefix").fill("LAND");
+    await next.getByRole("button", { name: "Create the space" }).click();
+    await page.getByText("Space New Lands created").waitFor();
+    await page.getByRole("link", { name: "New Lands" }).waitFor();
+    await close();
+  });
 });
 
 describe("access: the theme of the sign-in screen", { skip }, () => {

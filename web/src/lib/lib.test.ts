@@ -36,6 +36,8 @@ test("every code the server may give has its own text, never the server's Englis
   }
   const t = texts("en");
   assert.match(errorText(t, new ApiError("brand_new", "server words")), /brand_new/);
+  assert.match(errorText(t, new ApiError("conflict", "name: taken")), /Already used/);
+  assert.match(errorText(t, new ApiError("conflict", "NV-1 and NV-2")), /changed meanwhile/);
   assert.match(errorText(t, new ApiError("rate_limited", "", 429, 90)), /1 min/);
   assert.match(errorText(t, new ApiError("invalid", "title: must not be empty")), /title/i);
   assert.match(errorText(t, new TypeError("x")), /client/);

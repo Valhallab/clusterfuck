@@ -20,6 +20,7 @@ import {
 } from "@/ui/index.ts";
 import { Problem, useTitle, Waiting } from "../parts.tsx";
 import { AccessLog, Sessions } from "./access.tsx";
+import { Labels } from "./labels.tsx";
 import { accountQuery, eventsQuery, sessionsQuery, tokensQuery } from "./queries.ts";
 import { Security } from "./security.tsx";
 import { Tokens } from "./tokens.tsx";
@@ -95,6 +96,7 @@ export default function Settings() {
             {ready ? (
               <>
                 <Tokens tokens={tokens.data} />
+                <Labels />
                 <Sessions sessions={sessions.data} />
                 <AccessLog log={events} />
               </>

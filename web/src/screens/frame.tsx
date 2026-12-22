@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { FolderKanban, Layers, List, Tag } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 import type { SignedIn } from "#shared/auth.ts";
@@ -9,19 +10,25 @@ import { onPreferencesError } from "@/lib/preferences.ts";
 import { overviewQuery, queryClient, spacesQuery } from "@/lib/query.ts";
 import { cancelIdentityRequest, useIdentityRequest } from "@/lib/reauth.ts";
 import { useSession } from "@/lib/session.ts";
-import { searchKeys, useShortcuts } from "@/lib/shortcuts.ts";
+import { searchKeys, useShortcuts, useSingleKeys } from "@/lib/shortcuts.ts";
 import { useNow } from "@/lib/time.ts";
 import { AppShell } from "@/shell/app-shell.tsx";
 import { PATHS } from "@/shell/nav.ts";
 import { Empty, Key, Panel } from "@/ui/index.ts";
-import { FrameContext, type NewTicketDefaults } from "./actions.ts";
+import { type Adding, FrameContext, type NewTicketDefaults } from "./actions.ts";
 import { recentAgents } from "./agents.ts";
 import { Notices } from "./notices.tsx";
 import { initials, SessionProblem } from "./parts.tsx";
 
 const loadNewTicket = () => import("./new-ticket.tsx");
+const loadNewProject = () => import("./new-project.tsx");
 const loadSearch = () => import("./search.tsx");
 const NewTicket = lazy(loadNewTicket);
+const NewProject = lazy(loadNewProject);
+const NewSpace = lazy(() => import("./spaces.tsx").then((m) => ({ default: m.NewSpace })));
+const LabelWindow = lazy(() =>
+  import("./label-window.tsx").then((m) => ({ default: m.LabelWindow })),
+);
 const Search = lazy(loadSearch);
 const ConfirmIdentity = lazy(() =>
   import("./confirm-identity.tsx").then((m) => ({ default: m.ConfirmIdentity })),
@@ -49,6 +56,14 @@ export function SignedInOnly({ onReady }: { onReady: () => void }) {
 export const readFrame = (): Promise<unknown> =>
   Promise.all([queryClient.prefetchQuery(overviewQuery), queryClient.prefetchQuery(spacesQuery)]);
 
+/**
+ * The place of one window. Each has its own: waiting for the code of one takes everything in the
+ * same place off the screen, and that closes the windows already open there.
+ */
+const Alone = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={null}>{children}</Suspense>
+);
+
 /** The application around the screens: sidebar, search, new ticket, messages. */
 function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: () => void }) {
   const t = useT();
@@ -59,13 +74,17 @@ function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: ()
   const { data: spaces } = useQuery(spacesQuery);
   const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState<NewTicketDefaults | null>(null);
+  // On its own: a label is also made from the window of a new ticket, which stays open behind.
+  const [adding, setAdding] = useState<Adding | null>(null);
   const confirming = useIdentityRequest() !== null;
+  const singleKeys = useSingleKeys();
 
   const listed = pathname === PATHS.tickets ? params.getAll("space") : [];
   const only = listed.length === 1 ? listed[0]?.toUpperCase() : undefined;
   const actions = useMemo(
     () => ({
       create: (defaults: NewTicketDefaults = {}) => setCreating(defaults),
+      add: setAdding,
     }),
     [],
   );
@@ -82,9 +101,15 @@ function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: ()
   useEffect(() => {
     if (!ready) return;
     onReady();
-    for (const load of [loadSearch, loadNewTicket]) load().catch(() => {});
+    for (const load of [loadSearch, loadNewTicket, loadNewProject]) load().catch(() => {});
   }, [ready, onReady]);
 
+  // Tickets and projects are kept in spaces: without any, that comes first.
+  const homeless = spaces?.length === 0 && (creating !== null || adding?.what === "project");
+  const closeAll = () => {
+    setCreating(null);
+    setAdding(null);
+  };
   const waiting = overview?.openRequests.count ?? 0;
   const open = overview && countTickets(overview.counts);
   return (
@@ -107,7 +132,26 @@ function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: ()
         user={{ name: account.name, role: t("role.owner"), initials: initials(account.name) }}
         onSearch={search}
         searchShortcut={searchKeys()}
-        onCreate={create}
+        creations={[
+          {
+            icon: List,
+            label: t("action.newTicket"),
+            // (Its shortcut: there are no keys on a phone.)
+            note: singleKeys && <span className="coarse:hidden">C</span>,
+            onSelect: create,
+          },
+          {
+            icon: FolderKanban,
+            label: t("action.newProject"),
+            onSelect: () => setAdding({ what: "project", space: only }),
+          },
+          {
+            icon: Layers,
+            label: t("action.newSpace"),
+            onSelect: () => setAdding({ what: "space" }),
+          },
+          { icon: Tag, label: t("action.newLabel"), onSelect: () => setAdding({ what: "label" }) },
+        ]}
       >
         <ScreenBoundary key={pathname}>
           <Suspense fallback={null}>
@@ -115,11 +159,25 @@ function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: ()
           </Suspense>
         </ScreenBoundary>
       </AppShell>
-      <Suspense fallback={null}>
-        {searching && <Search onClose={() => setSearching(false)} />}
-        {creating && <NewTicket defaults={creating} onClose={() => setCreating(null)} />}
-        {confirming && <ConfirmIdentity />}
-      </Suspense>
+      <Alone>{searching && <Search onClose={() => setSearching(false)} />}</Alone>
+      <Alone>{homeless && <NewSpace first onClose={closeAll} />}</Alone>
+      <Alone>
+        {creating && !homeless && (
+          <NewTicket defaults={creating} onClose={() => setCreating(null)} />
+        )}
+      </Alone>
+      <Alone>
+        {adding?.what === "project" && !homeless && (
+          <NewProject space={adding.space} onClose={() => setAdding(null)} />
+        )}
+      </Alone>
+      <Alone>{adding?.what === "space" && <NewSpace onClose={() => setAdding(null)} />}</Alone>
+      <Alone>
+        {adding?.what === "label" && (
+          <LabelWindow onSaved={adding.onMade} onClose={() => setAdding(null)} />
+        )}
+      </Alone>
+      <Alone>{confirming && <ConfirmIdentity />}</Alone>
       <Notices />
     </FrameContext>
   );

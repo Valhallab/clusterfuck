@@ -54,8 +54,8 @@ import {
   Toolbar,
 } from "@/ui/index.ts";
 import { useFrame } from "./actions.ts";
-import { FirstSpace } from "./first-space.tsx";
 import { MoreKey, Unread, useTitle } from "./parts.tsx";
+import { FirstSpace } from "./spaces.tsx";
 import { ListEditing } from "./ticket-actions.tsx";
 import { idChars, rowsOf, TicketGroup } from "./ticket-rows.tsx";
 

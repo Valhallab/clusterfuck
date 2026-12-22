@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import type { Request } from "playwright-core";
+import type { ProjectDetail } from "#shared/projects.ts";
 import { seed } from "./seed.ts";
 import {
   type App,
@@ -684,5 +686,192 @@ describe("the screens of a signed-in person", { skip }, () => {
     assert.equal(await spill(phone.page), 0);
     assert.deepEqual(await phone.problems(), []);
     await phone.close();
+  });
+
+  test('a project from the "+": its texts, dates, spaces and milestones, then the archive', async () => {
+    const { page, problems, close } = await open(app, "/", owner.signedIn);
+    await page.getByRole("button", { name: "Create" }).click();
+    await page.getByRole("menuitem", { name: "New project" }).click();
+    const window = page.getByRole("dialog", { name: "New project" });
+    await window.waitFor();
+    await page.keyboard.press("Enter");
+    await window.getByText("Enter a name.").waitFor();
+    await page.keyboard.type("Pocket edition");
+    await window.getByLabel("Summary").fill("The same, smaller.");
+    await window.getByLabel("Target").fill("2027-03-01");
+    await window.getByRole("button", { name: "Space" }).click();
+    await page.getByRole("menuitemradio", { name: "Nova", exact: true }).click();
+    await window.getByRole("button", { name: "Create the project" }).click();
+    await page.waitForURL(/\/projects\/P-NV-\d+$/);
+    await page.getByRole("heading", { name: "Pocket edition" }).waitFor();
+    const path = `/api/v1${new URL(page.url()).pathname}`;
+    const read = () => owner.call<ProjectDetail>("GET", path);
+    const made = await read();
+    assert.deepEqual(
+      [made.space, made.summary, made.targetDate, made.startDate, made.state],
+      ["NV", "The same, smaller.", "2027-03-01", null, "planned"],
+    );
+
+    // Its properties, at the side.
+    const saved = () =>
+      page.waitForResponse(
+        (response) => response.request().method() === "PATCH" && response.url().endsWith(path),
+      );
+    const side = page.getByRole("complementary", { name: "Properties" });
+    let answer = saved();
+    await side.getByRole("button", { name: "Status" }).click();
+    await page.getByRole("menuitemradio", { name: "In progress" }).click();
+    await answer;
+    answer = saved();
+    await side.getByRole("button", { name: "Spaces" }).click();
+    assert.ok(
+      await page.getByRole("menuitemcheckbox", { name: "Nova", exact: true }).isDisabled(),
+      "a project cannot leave the space its number comes from",
+    );
+    await page.getByRole("menuitemcheckbox", { name: "Nova Lab" }).click();
+    await answer;
+    await page.keyboard.press("Escape");
+    // A typed day goes through the years 2, 20 and 202: only the last one is sent.
+    const sent: string[] = [];
+    const note = (request: Request) => {
+      if (request.method() === "PATCH") sent.push(request.postData() ?? "");
+    };
+    page.on("request", note);
+    answer = saved();
+    await side.getByLabel("Start").focus();
+    // (The same day and month: the field follows the browser's language, not the page's.)
+    await page.keyboard.type("02022027");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await answer;
+    assert.deepEqual(sent, ['{"startDate":"2027-02-02"}']);
+    // Half a day is not a day: it goes back to the one it had, and nothing is sent.
+    await side.getByLabel("Start").focus();
+    await page.keyboard.press("Backspace");
+    await side.getByLabel("Target").focus();
+    assert.equal(await side.getByLabel("Start").inputValue(), "2027-02-02");
+    assert.equal(sent.length, 1);
+    page.off("request", note);
+    const changed = await read();
+    assert.deepEqual(
+      [changed.state, changed.spaces, changed.startDate],
+      ["in_progress", ["NV", "LAB"], "2027-02-02"],
+    );
+
+    // Its texts. Somebody else's change is not lost without a warning.
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByLabel("Name").fill("Pocket edition 2");
+    await page.getByLabel("Description").fill("## Why");
+    await owner.call("PATCH", path, { summary: "Rewritten by an agent." });
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByText(/This text changed while you were writing/).waitFor();
+    await page.getByRole("button", { name: "Replace it anyway" }).click();
+    await page.getByRole("heading", { name: "Pocket edition 2" }).waitFor();
+    await page.getByRole("heading", { name: "Why" }).waitFor();
+    assert.equal((await read()).summary, "The same, smaller.");
+
+    // A milestone: added, changed, deleted.
+    await side.getByRole("button", { name: "Add" }).click();
+    await page.keyboard.type("Trial run");
+    await page.keyboard.press("Enter");
+    await side.getByText("Trial run").waitFor();
+    const actions = side.getByRole("button", { name: "Actions on Trial run" });
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const milestone = page.getByRole("dialog", { name: "Change the milestone" });
+    await milestone.getByLabel("Target").fill("2027-02-01");
+    await milestone.getByRole("button", { name: "Save" }).click();
+    await side.getByText("1 Feb 2027").waitFor();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page
+      .getByRole("dialog", { name: 'Delete "Trial run"?' })
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await actions.waitFor({ state: "detached" });
+    assert.deepEqual((await read()).milestones, []);
+
+    // Archived: it leaves the list, its page brings it back.
+    answer = saved();
+    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await page.getByText(/^Archived/).waitFor();
+    await answer;
+    assert.ok((await read()).archivedAt);
+    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Take out of the archive" }).waitFor();
+    assert.deepEqual(await problems(), []);
+    await close();
+  });
+
+  test("a label made from a new ticket is ticked on it, then changed and deleted", async () => {
+    const { page, problems, close } = await open(app, "/tickets", owner.signedIn);
+    await page.getByRole("button", { name: "New ticket" }).click();
+    const ticket = page.getByRole("dialog", { name: "New ticket" });
+    await ticket.getByLabel("Title").fill("Label me");
+    await ticket.getByRole("button", { name: "Labels" }).click();
+    await page.getByRole("menuitem", { name: "New label" }).click();
+    const label = page.getByRole("dialog", { name: "New label" });
+    // Taken: said next to the name.
+    await label.getByLabel("Name").fill("bug");
+    await page.keyboard.press("Enter");
+    await label.getByText("Already used.").waitFor();
+    await label.getByLabel("Name").fill("Research");
+    await label.getByRole("radio", { name: "Green" }).click();
+    await label.getByRole("button", { name: "Create the label" }).click();
+    await label.waitFor({ state: "detached" });
+    await ticket.getByRole("button", { name: /Labels.*Research/ }).waitFor();
+    await ticket.getByRole("button", { name: "Create the ticket" }).click();
+    await ticket.waitFor({ state: "detached" });
+    type Named = { name: string; color: string; description: string; ticketCount: number };
+    const read = async () => {
+      const { items } = await owner.call<{ items: Named[] }>("GET", "/api/v1/labels");
+      return items.find((item) => item.name.startsWith("Re"));
+    };
+    assert.deepEqual(await read(), {
+      name: "Research",
+      color: "#4CB782",
+      description: "",
+      ticketCount: 1,
+    });
+
+    await page.goto(`${app.origin}/settings`);
+    await page.getByRole("button", { name: 'Change "Research"' }).click();
+    const change = page.getByRole("dialog", { name: "Change the label" });
+    await change.getByLabel("Name").fill("Reading");
+    await change.getByLabel("Description").fill("Nothing to build.");
+    await change.getByRole("button", { name: "Save" }).click();
+    await page.getByText("Nothing to build.").waitFor();
+    assert.equal((await read())?.name, "Reading");
+    await page.getByRole("button", { name: 'Delete "Reading"' }).click();
+    const sure = page.getByRole("dialog", { name: 'Delete "Reading"?' });
+    await sure.getByText(/1 ticket loses it/).waitFor();
+    await sure.getByRole("button", { name: "Delete" }).click();
+    await page.getByText("Nothing to build.").waitFor({ state: "detached" });
+    assert.equal(await read(), undefined);
+    assert.deepEqual(
+      // The refusal of the name already taken, said by the browser itself.
+      (await problems()).filter((problem) => !problem.includes("409")),
+      [],
+    );
+    await close();
+  });
+
+  test('on a phone, the "+" offers everything and its windows fit', async () => {
+    const { page, problems, close } = await open(app, "/", { ...owner.signedIn, ...PHONE });
+    const create = page.getByRole("button", { name: "Create" });
+    for (const name of ["New ticket", "New project", "New space", "New label"]) {
+      await create.tap();
+      await page.getByRole("menuitem", { name }).tap();
+      await page.getByRole("dialog", { name }).waitFor();
+      assert.deepEqual(await smallTargets(page), [], name);
+      assert.equal(await spill(page), 0, name);
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+    }
+    assert.deepEqual(await problems(), []);
+    await close();
   });
 });

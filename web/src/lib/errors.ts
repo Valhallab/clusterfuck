@@ -42,6 +42,8 @@ export function errorText(t: T, error: unknown): string {
     const field = FIELDS[/^(\w+)[:.]/.exec(error.message)?.[1] ?? ""];
     return field ? t("error.invalid.field", { field: t(field) }) : t("error.invalid");
   }
+  // The field comes first when what it holds belongs to something else: a name, a prefix.
+  if (error.code === "conflict" && /^\w+: /.test(error.message)) return t("error.taken");
   const key = `error.${error.code}`;
   return key in en ? t(key as MessageKey) : t("error.unknown", { code: error.code });
 }

@@ -1,4 +1,4 @@
-import { Plus, Search, Settings } from "lucide-react";
+import { type LucideIcon, Plus, Search, Settings } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router";
 import { useT } from "@/i18n/index.ts";
@@ -8,9 +8,14 @@ import {
   Count,
   cx,
   Key,
+  type KeyVariant,
   Led,
   type LedState,
   Logo,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
   SearchTrigger,
 } from "@/ui/index.ts";
 import { NAV, PATHS } from "./nav.ts";
@@ -24,6 +29,13 @@ export type ShellSpace = {
   current?: boolean;
 };
 export type ShellAgent = { name: string; to?: string; state: LedState; since: ReactNode };
+/** Something the "+" creates. `note`: its shortcut, at the end of the line. */
+export type ShellCreation = {
+  icon: LucideIcon;
+  label: string;
+  note?: ReactNode;
+  onSelect?: () => void;
+};
 export type ShellUser = { name: string; role: string; initials: string };
 
 export type AppShellProps = {
@@ -40,8 +52,10 @@ export type AppShellProps = {
   onSearch?: () => void;
   /** Shortcut shown in the sidebar search field ("Ctrl K"). */
   searchShortcut?: string;
-  /** Starts a new ticket (phone top bar). Screens put their own main key in their heading. */
-  onCreate?: () => void;
+  /**
+   * What the "+" offers (sidebar, phone top bar). Screens put their own main key in their heading.
+   */
+  creations?: readonly ShellCreation[];
   /** The screen; defaults to the router outlet. */
   children?: ReactNode;
 };
@@ -87,10 +101,32 @@ export function AppShell({
   organisation,
   onSearch,
   searchShortcut,
-  onCreate,
+  creations = [],
   children,
 }: AppShellProps) {
   const t = useT();
+  const create = (variant: KeyVariant) =>
+    creations.length > 0 && (
+      <Menu>
+        <MenuTrigger>
+          <Key iconOnly variant={variant} aria-label={t("action.create")}>
+            <Plus aria-hidden />
+          </Key>
+        </MenuTrigger>
+        <MenuContent align="end">
+          {creations.map((creation) => (
+            <MenuItem
+              key={creation.label}
+              icon={<creation.icon aria-hidden />}
+              note={creation.note}
+              onSelect={creation.onSelect}
+            >
+              {creation.label}
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
+    );
   const main = useRef<HTMLElement>(null);
   useScreenChange(main);
   return (
@@ -104,7 +140,10 @@ export function AppShell({
 
       <aside className="sticky top-0 flex h-dvh flex-col gap-4.5 overflow-y-auto pt-4.5 pr-3.5 pb-3.5 pl-4.5 phone:hidden">
         <Brand organisation={organisation} />
-        <SearchTrigger onClick={onSearch} shortcut={searchShortcut} />
+        <div className="flex items-center gap-2">
+          <SearchTrigger onClick={onSearch} shortcut={searchShortcut} className="min-w-0 flex-1" />
+          {create("plain")}
+        </div>
         <nav aria-label={t("nav.main")} className="flex flex-col gap-0.5">
           {NAV.filter((entry) => entry.sidebar).map((entry) => (
             <NavLink key={entry.to} to={entry.to} end={entry.end} className={ENTRY}>
@@ -182,9 +221,7 @@ export function AppShell({
           <Key iconOnly aria-label={t("action.search")} onClick={onSearch}>
             <Search aria-hidden />
           </Key>
-          <Key iconOnly variant="primary" aria-label={t("action.newTicket")} onClick={onCreate}>
-            <Plus aria-hidden />
-          </Key>
+          {create("primary")}
         </header>
         <main ref={main} id="main" tabIndex={-1} className="outline-none">
           {children ?? <Outlet />}

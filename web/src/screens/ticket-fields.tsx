@@ -1,22 +1,26 @@
 /** The choices a ticket is made of, for the list's filters, a new ticket and a ticket's sheet. */
-import { FolderKanban, Tag as TagIcon } from "lucide-react";
+import { FolderKanban, Plus, Tag as TagIcon } from "lucide-react";
 import type { Priority, TicketState } from "#shared/common.ts";
 import type { Label } from "#shared/labels.ts";
 import type { ProjectState, ProjectSummary } from "#shared/projects.ts";
 import { useT } from "@/i18n/index.ts";
-import { PRIORITIES, STATES } from "@/lib/constants.ts";
+import { PRIORITIES, PROJECT_STATES, STATES } from "@/lib/constants.ts";
 import type { T } from "@/lib/errors.ts";
 import {
   Key,
   Menu,
   MenuCheckItem,
   MenuContent,
+  MenuItem,
+  MenuSeparator,
   MenuTrigger,
   PriorityGlyph,
   SelectMenu,
   StateGlyph,
   Tag,
 } from "@/ui/index.ts";
+import { useFrame } from "./actions.ts";
+import { PROJECT_MARK } from "./parts.tsx";
 
 /** Projects still open to new tickets. */
 const RUNNING: readonly ProjectState[] = ["planned", "in_progress"];
@@ -79,6 +83,23 @@ export function StateMenu({ value, onChange }: Choice<TicketState>) {
   );
 }
 
+export function ProjectStateMenu({ value, onChange }: Choice<ProjectState>) {
+  const t = useT();
+  return (
+    <SelectMenu
+      aria-label={t("field.state")}
+      size="sm"
+      value={value}
+      onValueChange={onChange}
+      options={PROJECT_STATES.map((state) => ({
+        value: state,
+        label: t(`project.state.${state}`),
+        icon: <StateGlyph state={PROJECT_MARK[state]} decorative />,
+      }))}
+    />
+  );
+}
+
 export function PriorityMenu({ value, onChange, alone }: Choice<Priority>) {
   const t = useT();
   return (
@@ -111,7 +132,7 @@ export function ProjectMenu({
   );
 }
 
-/** Labels to tick; the key shows the chosen ones. */
+/** Labels to tick, or a new one; the key shows the chosen ones. */
 export function LabelMenu({
   value,
   onChange,
@@ -119,6 +140,7 @@ export function LabelMenu({
   alone,
 }: Choice<readonly string[]> & { labels: readonly Label[] }) {
   const t = useT();
+  const frame = useFrame();
   return (
     <Menu>
       <MenuTrigger>
@@ -150,6 +172,15 @@ export function LabelMenu({
             <Tag color={label.color}>{label.name}</Tag>
           </MenuCheckItem>
         ))}
+        {labels.length > 0 && <MenuSeparator />}
+        <MenuItem
+          icon={<Plus aria-hidden />}
+          onSelect={() =>
+            frame.add({ what: "label", onMade: (name) => onChange([...value, name]) })
+          }
+        >
+          {t("action.newLabel")}
+        </MenuItem>
       </MenuContent>
     </Menu>
   );

@@ -93,7 +93,8 @@ export function Dialog({
       // Escape pressed twice, or the back key of a phone, closes the element whatever `onCancel`
       // says: report it, and show it again when the screen keeps it open (a secret shown once).
       onClose={() => {
-        if (!open) return;
+        // (Said a moment after the window has left the page, too: nobody closed it then.)
+        if (!open || !dialog?.isConnected) return;
         onOpenChange(false);
         requestAnimationFrame(() => {
           if (dialog?.isConnected && wanted.current && !dialog.open) dialog.showModal();

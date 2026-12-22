@@ -200,7 +200,9 @@ export const smallTargets = (page: Page) =>
         box.width === 0 ||
         box.height === 0 ||
         // A link inside a sentence is exempt, as in WCAG 2.5.8.
-        target.closest(".prose, main p, [inert], [hidden], dialog:not([open])")
+        target.closest(".prose, main p, [inert], [hidden], dialog:not([open])") ||
+        // The form's own copy of a choice, under the key that shows it: nothing presses it.
+        target.matches('input[aria-hidden="true"]')
       )
         continue;
       const area = getComputedStyle(target, "::after");

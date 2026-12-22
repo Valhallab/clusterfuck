@@ -37,7 +37,7 @@ import {
   spacesQuery,
   ticketQuery,
 } from "@/lib/query.ts";
-import { fullDay, useNow } from "@/lib/time.ts";
+import { useNow } from "@/lib/time.ts";
 import { safeHref } from "@/lib/url.ts";
 import { ticketPath } from "@/shell/nav.ts";
 import {
@@ -45,6 +45,7 @@ import {
   ActivityNote,
   Chip,
   Crumbs,
+  DateInput,
   DocTitle,
   Fold,
   Grid,
@@ -72,27 +73,20 @@ import { CommentBox, CommentEntry, withComment } from "./comments.tsx";
 import { Markdown, Mono, MoreKey, nameOf, rich, Unread, useTitle, When } from "./parts.tsx";
 import { RequestCard } from "./request-card.tsx";
 import { sentence } from "./sentences.tsx";
-import { Changed, TextEditor } from "./text-editor.tsx";
+import { saveTexts, TextEditor } from "./text-editor.tsx";
 import { AttachmentWindow, LinksWindow } from "./ticket-dialogs.tsx";
 import { LabelMenu, PriorityMenu, ProjectMenu, StateMenu } from "./ticket-fields.tsx";
 
 type Part = { ticket: TicketDetail; change: (change: TicketChange) => void };
 
-/** Reads the ticket again before a long text is replaced: an agent may have rewritten it. */
-async function saveTexts(
+async function save(
   opened: TicketDetail,
   patch: Partial<Pick<TicketDetail, "title" | "description" | "agentNotes">>,
   overwrite: boolean,
 ): Promise<void> {
-  const path = apiPath(`/tickets/${opened.key}`);
-  if (!overwrite) {
-    const now = await api.get<TicketDetail>(path);
-    for (const field of Object.keys(patch) as (keyof typeof patch)[])
-      if (now[field] !== opened[field] && now[field] !== patch[field]) throw new Changed();
-  }
   queryClient.setQueryData(
     ticketQuery(opened.key).queryKey,
-    await api.patch<TicketDetail>(path, patch),
+    await saveTexts<TicketDetail>(apiPath(`/tickets/${opened.key}`), opened, patch, overwrite),
   );
   refreshLists();
 }
@@ -133,7 +127,7 @@ function Document({
       onSave={async (description, overwrite) => {
         setMissing(!title.trim());
         if (!title.trim()) throw new Canceled();
-        await saveTexts(opened.current, { title: title.trim(), description }, overwrite);
+        await save(opened.current, { title: title.trim(), description }, overwrite);
       }}
     >
       <h1 className="sr-only">{ticket.title}</h1>
@@ -166,7 +160,7 @@ function AgentNotes({ ticket }: { ticket: TicketDetail }) {
           label={t("ticket.agentNotes")}
           value={ticket.agentNotes}
           onClose={() => setOpened(null)}
-          onSave={(agentNotes, overwrite) => saveTexts(opened, { agentNotes }, overwrite)}
+          onSave={(agentNotes, overwrite) => save(opened, { agentNotes }, overwrite)}
         />
       ) : (
         <>
@@ -517,11 +511,13 @@ function Properties({ ticket, change, onLinks }: Part & { onLinks: () => void })
           <span title={ticket.gitBranch}>{ticket.gitBranch}</span>
         </Prop>
       )}
-      {ticket.dueDate && (
-        <Prop label={t("field.dueDate")} mono>
-          {fullDay(t.language, ticket.dueDate)}
-        </Prop>
-      )}
+      <Prop label={t("field.dueDate")}>
+        <DateInput
+          aria-label={t("field.dueDate")}
+          value={ticket.dueDate}
+          onValueChange={(dueDate) => change({ patch: { dueDate }, preview: { dueDate } })}
+        />
+      </Prop>
       <Prop label={t("field.created")} mono>
         <When at={ticket.createdAt} as="day" />
       </Prop>
