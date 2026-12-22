@@ -103,6 +103,96 @@ describe("the application in a browser", { skip }, () => {
     await close();
   });
 
+  test("a bar of dots: whole columns lit up to its value, the accent growing to its full colour", async () => {
+    const { page, problems, close } = await open(app, "/demo", {
+      colorScheme: "dark",
+      deviceScaleFactor: 2,
+    });
+    const lit = {
+      "No progress": 0,
+      "Barely started": 1,
+      "Half done": 15,
+      "Nearly done": 29,
+      Complete: 30,
+    };
+    for (const [name, expected] of Object.entries(lit)) {
+      const bar = page.getByRole("progressbar", { name });
+      const picture = (await bar.screenshot()).toString("base64");
+      // Read on a picture: the share of accent in each dot, 0 unlit, 1 the full colour.
+      const { rows, stray, filled } = await bar.evaluate(async (element, picture) => {
+        const bytes = Uint8Array.from(atob(picture), (character) => character.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+        context.drawImage(bitmap, 0, 0);
+        const style = getComputedStyle(element);
+        const size = (property: string) => Number.parseFloat(style.getPropertyValue(property));
+        const colour = (token: string) => {
+          const probe = element.appendChild(document.createElement("i"));
+          probe.style.color = `var(${token})`;
+          const found = (getComputedStyle(probe).color.match(/\d+/g) ?? []).map(Number);
+          probe.remove();
+          return found.slice(0, 3);
+        };
+        const minus = (one: number[], other: number[]) =>
+          one.map((part, index) => part - (other[index] ?? 0));
+        const dot3 = (one: number[], other: number[]) =>
+          one.reduce((total, part, index) => total + part * (other[index] ?? 0), 0);
+        const off = colour("--dot-off");
+        const range = minus(colour("--dot-accent"), off);
+        const [pitch, dot] = [size("--pitch"), size("--dot")];
+        const width = element.getBoundingClientRect().width;
+        const scale = bitmap.width / width;
+        const columns = Math.round((width + pitch - dot) / pitch);
+        const at = (index: number) => Math.floor((index * pitch + dot / 2) * scale);
+        const pixel = (x: number, y: number) =>
+          [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+        let stray = 0;
+        const rows = Array.from({ length: 4 }, (_, row) =>
+          Array.from({ length: columns }, (_, column) => {
+            const seen = minus(pixel(at(column), at(row)), off);
+            const share = dot3(seen, range) / dot3(range, range);
+            // Any other colour, such as a bright tip or the panel behind, is off the line.
+            const beside = minus(
+              seen,
+              range.map((part) => part * share),
+            );
+            stray = Math.max(stray, Math.hypot(...beside));
+            return Math.round(share * 100) / 100;
+          }),
+        );
+        // Between two dots, the panel shows: the same as in the corner between four of them.
+        const hole = Math.floor((pitch - (pitch - dot) / 2) * scale);
+        const filled = Array.from({ length: columns - 1 }, (_, column) => column).filter(
+          (column) =>
+            Math.hypot(
+              ...minus(pixel(Math.floor(column * pitch * scale) + hole, at(0)), pixel(hole, hole)),
+            ) >= 16,
+        );
+        return { rows, stray, filled };
+      }, picture);
+      const shares = rows[0] ?? [];
+      const seen = `${name}: ${shares.join(" ")}`;
+      for (const row of rows) assert.deepEqual(row, shares, `${name}: a column is one colour`);
+      assert.deepEqual(filled, [], `${name}: the colours show between the dots`);
+      assert.ok(stray < 16, `${name}: a colour that is not the accent (${stray})`);
+      assert.equal(shares.length, 30, seen);
+      assert.equal(shares.filter((share) => share > 0.1).length, expected, seen);
+      assert.ok(
+        shares.slice(expected).every((share) => share < 0.02),
+        seen,
+      );
+      if (expected > 0) assert.ok((shares[expected - 1] ?? 0) > 0.98, seen);
+      if (expected > 1) {
+        assert.ok((shares[0] ?? 1) < 0.4, seen);
+        for (let i = 1; i < expected; i++)
+          assert.ok((shares[i] ?? 0) >= (shares[i - 1] ?? 0), seen);
+      }
+    }
+    assert.deepEqual(await problems(), []);
+    await close();
+  });
+
   test("nothing spills out of its panel, from phone to wide screen", async () => {
     const { page, close } = await open(app, "/demo");
     for (const width of [390, 768, 900, 1024, 1180, 1440]) {
@@ -110,7 +200,7 @@ describe("the application in a browser", { skip }, () => {
       const spilled = await page.evaluate(() =>
         [...document.querySelectorAll("main .raised")].flatMap((panel) => {
           const edge = panel.getBoundingClientRect().right;
-          return [...panel.querySelectorAll(".dot, [role=progressbar] > i, button, input")]
+          return [...panel.querySelectorAll(".dot, [role=progressbar], button, input")]
             .filter((element) => element.getBoundingClientRect().right > edge)
             .map((element) => element.className);
         }),

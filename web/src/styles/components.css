@@ -66,6 +66,39 @@
   .dot-accent {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
   }
+  /* A progress bar of dots, as many columns as fit. One sheet of colours seen through round
+     holes: lit, dimmer towards the start; two columns in the accent; two at full brightness;
+     the rest unlit. */
+  .dot-bar {
+    --dot: 3px;
+    --pitch: 4px;
+    --gap: calc(var(--pitch) - var(--dot));
+    display: block;
+    flex: none;
+    width: calc(var(--columns) * var(--pitch) - var(--gap));
+    &::before {
+      content: "";
+      display: block;
+      /* Whole columns only, from the first dot to the last: no dot is cut. */
+      width: calc(round(down, 100% + var(--gap), var(--pitch)) - var(--gap));
+      height: calc(4 * var(--pitch) - var(--gap));
+      /* The sheet is one gap wider than the drawing: its lengths count whole columns. The accent
+         grows from faint to its full colour, reached on the last lit column. */
+      background: linear-gradient(
+          to right,
+          color-mix(in srgb, var(--dot-accent) 30%, var(--dot-off)),
+          var(--dot-accent) calc(var(--lit) - var(--pitch)) calc(var(--lit) - var(--gap) / 2),
+          var(--dot-off) 0
+        )
+        0 0 / calc(100% + var(--gap)) 100% no-repeat;
+      mask: radial-gradient(
+          circle at calc(var(--dot) / 2) calc(var(--dot) / 2),
+          #000 calc(var(--dot) / 2 - 0.5px),
+          transparent calc(var(--dot) / 2)
+        )
+        0 0 / var(--pitch) var(--pitch);
+    }
+  }
   .dot-matrix {
     --dot: 8px;
     display: grid;

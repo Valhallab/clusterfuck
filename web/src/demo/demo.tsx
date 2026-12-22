@@ -35,6 +35,7 @@ import {
   Dialog,
   Divider,
   DocTitle,
+  DotBar,
   DotMatrix,
   Empty,
   Facts,
@@ -83,7 +84,6 @@ import {
   TextArea,
   TextField,
   ThemeField,
-  TickBar,
   TicketRow,
   TokenRow,
   Toolbar,
@@ -754,10 +754,10 @@ export default function Demo() {
               <Switch aria-label={d("switch.disabled")} disabled />
               <Switch aria-label={d("switch.disabledOn")} disabled defaultChecked />
             </Sample>
-            <Sample label={d("marks.ticks")}>
-              <TickBar value={0} label={d("ticks.0")} ticks={24} />
-              <TickBar value={50} label={d("ticks.50")} ticks={24} />
-              <TickBar value={100} label={d("ticks.100")} ticks={24} />
+            <Sample label={d("marks.progress")}>
+              {([0, 1, 50, 99, 100] as const).map((value) => (
+                <DotBar key={value} value={value} label={d(`progress.${value}`)} columns={30} />
+              ))}
             </Sample>
           </Panel>
 

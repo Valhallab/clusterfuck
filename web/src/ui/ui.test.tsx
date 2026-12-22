@@ -23,6 +23,7 @@ import {
   Dialog,
   Divider,
   DocTitle,
+  DotBar,
   DotMatrix,
   dotHeights,
   Empty,
@@ -71,7 +72,6 @@ import {
   TextArea,
   TextField,
   ThemeField,
-  TickBar,
   TicketRow,
   TokenRow,
   Toolbar,
@@ -217,13 +217,25 @@ test("dot matrix: a text summary, values scaled to the rows", () => {
   assert.equal(dotHeights({ solid: 1 }, 12, 60).solid, 1, "a non-zero value keeps one dot");
 });
 
-test("tick bar: a progress bar with its value", () => {
-  const markup = html(<TickBar value={58} label="Progress of Nova 1.0" />);
+test("bar of dots: one element with its value, full only when finished, empty only when untouched", () => {
+  const markup = html(<DotBar value={58} label="Progress of Nova 1.0" />);
+  assert.match(markup, /^<span[^>]*><\/span>$/);
   assert.match(markup, /role="progressbar"/);
   assert.match(markup, /aria-valuenow="58"/);
   assert.match(markup, /aria-label="Progress of Nova 1.0"/);
-  assert.match(html(<TickBar value={140} label="x" />), /aria-valuenow="100"/);
-  assert.match(html(<TickBar value={-3} label="x" />), /aria-valuenow="0"/);
+  // Between the two ends, whole columns: at least one lit, at least one left.
+  const lit = (value: number) =>
+    /--lit:([^;"]*)/.exec(html(<DotBar value={value} label="x" />))?.[1];
+  assert.equal(
+    lit(58),
+    "clamp(var(--pitch), round(nearest, 58%, var(--pitch)), 100% - var(--pitch))",
+  );
+  assert.match(lit(0.6) ?? "", /^clamp\(.* 1%, /);
+  assert.match(lit(99.4) ?? "", /^clamp\(.* 99%, /);
+  assert.equal(lit(0), "0px");
+  assert.equal(lit(100), "100%");
+  assert.match(html(<DotBar value={140} label="x" />), /aria-valuenow="100"/);
+  assert.match(html(<DotBar value={-3} label="x" />), /aria-valuenow="0"/);
   assert.match(html(<Percent value={58} />), /58/);
 });
 

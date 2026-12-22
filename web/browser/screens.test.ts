@@ -318,6 +318,32 @@ describe("the screens of a signed-in person", { skip }, () => {
     await close();
   });
 
+  test("a stretched bar of dots draws whole columns, whatever its width", async () => {
+    const { page, close } = await open(app, "/projects/P-NV-1", owner.signedIn);
+    const bar = page.getByRole("progressbar", { name: "Progress of Nova 1.0" }).first();
+    let trimmed = 0;
+    for (const width of [1280, 1283, 1101, 390, 377]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { box, drawn, pitch, gap } = await bar.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const size = (property: string) => Number.parseFloat(style.getPropertyValue(property));
+        return {
+          box: element.getBoundingClientRect().width,
+          drawn: Number.parseFloat(getComputedStyle(element, "::before").width),
+          pitch: size("--pitch"),
+          gap: size("--pitch") - size("--dot"),
+        };
+      });
+      // From the first dot to the last, without the gap that would follow.
+      assert.equal((drawn + gap) % pitch, 0, `${width} px: a dot is cut (${drawn} px drawn)`);
+      const left = box - drawn;
+      assert.ok(left >= 0 && left < pitch, `${width} px: ${drawn} px drawn in ${box}`);
+      if (left > 0) trimmed++;
+    }
+    assert.ok(trimmed > 0, "no width tried leaves a part of a column");
+    await close();
+  });
+
   test("settings: the accent follows the account, a token is shown once then revoked", async () => {
     const first = await open(app, "/settings", owner.signedIn);
     const { page } = first;

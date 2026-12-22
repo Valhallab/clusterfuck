@@ -12,6 +12,7 @@ import {
   Activity,
   Crumbs,
   DocTitle,
+  DotBar,
   Empty,
   Grid,
   Key,
@@ -24,7 +25,6 @@ import {
   Prose,
   Rows,
   StateGlyph,
-  TickBar,
 } from "@/ui/index.ts";
 import { useFrame } from "./actions.ts";
 import { CommentBox, CommentEntry, withComment } from "./comments.tsx";
@@ -45,7 +45,7 @@ function Milestones({ milestones }: { milestones: readonly Milestone[] }) {
             </Mono>
           </div>
           <div className="mt-1.5 flex">
-            <TickBar
+            <DotBar
               value={percent(milestone)}
               label={t("project.progress", { name: milestone.name })}
               fill
@@ -111,7 +111,7 @@ function Standing({ project }: { project: ProjectDetail }) {
         </Mono>
       </span>
       <span className="flex basis-full items-center gap-2.5">
-        <TickBar
+        <DotBar
           value={percent(project)}
           label={t("project.progress", { name: project.name })}
           fill
@@ -174,7 +174,7 @@ function Sheet({ project }: { project: ProjectDetail }) {
         <aside aria-label={t("ticket.properties")}>
           <Panel>
             <div className="mb-3 flex items-center gap-2.5 phone:hidden">
-              <TickBar
+              <DotBar
                 value={percent(project)}
                 label={t("project.progress", { name: project.name })}
                 fill

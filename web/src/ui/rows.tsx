@@ -2,9 +2,9 @@ import { cloneElement, type HTMLAttributes, type ReactElement, type ReactNode } 
 import type { Priority, TicketState } from "#shared/common.ts";
 import { useT } from "@/i18n/index.ts";
 import { cx } from "./cx.ts";
+import { DotBar, Percent } from "./dot-bar.tsx";
 import { PriorityGlyph, StateGlyph } from "./glyphs.tsx";
 import { BotBadge, Chip, Tag } from "./marks.tsx";
-import { Percent, TickBar } from "./tick-bar.tsx";
 
 /** A dense list: rows separated by hairlines. */
 export function Rows({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
@@ -161,7 +161,7 @@ export type ProjectRowProps = {
   link?: RowProps["link"];
 };
 
-/** A project and its progress as a tick bar. */
+/** A project and its progress as a bar of dots. */
 export function ProjectRow({ name, spaces, count, percent, link }: ProjectRowProps) {
   const t = useT();
   return (
@@ -177,10 +177,10 @@ export function ProjectRow({ name, spaces, count, percent, link }: ProjectRowPro
           {count}
         </span>
       )}
-      <TickBar
+      <DotBar
         value={percent}
         label={t("project.progress", { name })}
-        className="narrow-row:tick-bar-fill"
+        className="narrow-row:flex-1"
       />
       <span className="contents narrow-row:order-2 narrow-row:flex">
         <Percent value={percent} />
