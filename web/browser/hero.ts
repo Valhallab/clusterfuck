@@ -13,10 +13,14 @@ import { DEFAULT_ACCENT } from "../src/styles/accent.ts";
 import { type App, createOwner, type Owner, open, ROOT, skip, startApp } from "./support.ts";
 
 /** The screen, in CSS pixels: as tall as its content, small enough to be read in a README. */
-const SCREEN = { width: 1280, height: 736 };
-const SCALE = 2;
-/** Where the cut meets the top and the bottom: through the middle of the screen. */
-const CUT = { top: 490, bottom: 790 };
+const SCREEN = { width: 1100, height: 824 };
+/**
+ * A README shows the picture some 840 px wide. Of the scales tried, this is the one browsers shrink
+ * best on every screen: at 2 or 3, the dots of the progress bars run into each other on some.
+ */
+const SCALE = 2.6;
+/** Where the cut meets the top and the bottom: through the middle of the screen, beside its texts. */
+const CUT = { top: 425, bottom: 675 };
 /** Transparent edge that leaves room for the shadow. */
 const EDGE = 24;
 
