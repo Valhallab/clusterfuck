@@ -70,7 +70,7 @@ export function Gate({
   children: ReactNode;
 }) {
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-6">
+    <main className="relative grid min-h-dvh place-items-center px-4 py-6">
       <Panel className="w-full max-w-95 p-6.5 phone:p-6.5">
         <Brand />
         <h1 className="mt-4.5 mb-1 text-2xl font-medium tracking-[-0.015em]">{title}</h1>
@@ -78,6 +78,21 @@ export function Gate({
         {children}
       </Panel>
     </main>
+  );
+}
+
+/**
+ * What lives behind a `Gate`: the dots of the mark as far as the screen goes, a few of them lit by
+ * lights that drift under them. Put it once per screen, before its steps: inside a step it would
+ * start again at every change.
+ */
+export function GateDots() {
+  return (
+    <div aria-hidden className="gate-dots">
+      <i />
+      <i />
+      <i />
+    </div>
   );
 }
 

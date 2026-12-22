@@ -12,7 +12,7 @@ import { enter, forgetData, sessionQuery, useSession } from "@/lib/session.ts";
 import { safeNext } from "@/lib/url.ts";
 import { passkeysSupported } from "@/lib/webauthn.ts";
 import { PATHS } from "@/shell/nav.ts";
-import { Divider, Gate, Key, MainActionKey, TextField } from "@/ui/index.ts";
+import { Divider, Gate, GateDots, Key, MainActionKey, TextField } from "@/ui/index.ts";
 import { CodeField } from "./code-field.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { Notices } from "./notices.tsx";
@@ -234,6 +234,7 @@ export default function SignIn() {
     return <Navigate to={safeNext(params.get("next"))} replace />;
   return (
     <>
+      <GateDots />
       {session.data.state === "second_factor" ? (
         <SecondStep
           methods={session.data.methods}

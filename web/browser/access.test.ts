@@ -183,9 +183,12 @@ describe("access: password and code", { skip }, () => {
     await page.getByLabel("Password", { exact: true }).press("Enter");
     await page.getByText("Wrong email address or password.").waitFor();
     await page.getByLabel("Password", { exact: true }).fill(OWNER.password);
+    // The background is marked: the next step keeps it, or its lights would start again.
+    await page.locator(".gate-dots").evaluate((dots) => dots.setAttribute("data-kept", ""));
     await page.getByRole("button", { name: "Continue" }).click();
 
     await page.getByRole("heading", { name: "Second step" }).waitFor();
+    assert.equal(await page.locator(".gate-dots[data-kept]").count(), 1);
     await page.getByLabel("6-digit code").fill("000000");
     await page.getByLabel("6-digit code").press("Enter");
     await page.getByText(/This code is wrong/).waitFor();

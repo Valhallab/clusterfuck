@@ -99,6 +99,97 @@
     }
   }
 
+  /* Behind the sign-in panel. The layer has the colour of an unlit dot; lights drift over it; a
+     sheet in the colour of the desk, pierced with round holes, covers both. Only the lights move,
+     and only by `translate`: nothing is painted again. */
+  .gate-dots {
+    position: fixed;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+    background: var(--dot-off);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at center, transparent 30%, var(--desk) 80%),
+        radial-gradient(circle at center, transparent 1.4px, var(--desk) 1.9px) center / 22px 22px;
+      /* Centred on the panel, on whole pixels: half a pixel off, every dot is a blur. */
+      background-position:
+        center,
+        round(down, 50%, 1px) round(down, 50%, 1px);
+    }
+    /* Where a light rests when nothing moves (reduced motion): the start of its path. */
+    & > i {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 70vmin;
+      aspect-ratio: 1;
+      margin: -35vmin;
+      border-radius: 50%;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--dot-on) 62%, transparent),
+        transparent
+      );
+      translate: -32vw -20vh;
+    }
+    & > i:nth-child(2) {
+      width: 52vmin;
+      margin: -26vmin;
+      translate: 30vw 22vh;
+    }
+    & > i:nth-child(3) {
+      width: 36vmin;
+      margin: -18vmin;
+      background: radial-gradient(closest-side, var(--accent), transparent);
+      translate: 22vw -24vh;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      & > i {
+        animation: gate-light-a 44s ease-in-out infinite alternate;
+      }
+      & > i:nth-child(2) {
+        animation: gate-light-b 37s ease-in-out infinite alternate;
+      }
+      & > i:nth-child(3) {
+        animation: gate-light-c 29s ease-in-out infinite alternate;
+      }
+    }
+  }
+  @keyframes gate-light-a {
+    35% {
+      translate: 4vw -30vh;
+    }
+    70% {
+      translate: 30vw 10vh;
+    }
+    100% {
+      translate: -10vw 30vh;
+    }
+  }
+  @keyframes gate-light-b {
+    40% {
+      translate: -6vw 30vh;
+    }
+    70% {
+      translate: -32vw 2vh;
+    }
+    100% {
+      translate: 8vw -28vh;
+    }
+  }
+  @keyframes gate-light-c {
+    50% {
+      translate: -24vw 14vh;
+    }
+    100% {
+      translate: 26vw 26vh;
+    }
+  }
+
   /* A box around a bare input: the box shows the focus ring, not the input inside it. */
   .field-box:has(:is(input, textarea):focus-visible) {
     outline: 2px solid var(--ink);

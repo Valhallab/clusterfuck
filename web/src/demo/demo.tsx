@@ -42,6 +42,7 @@ import {
   Figure,
   Fold,
   Gate,
+  GateDots,
   Grid,
   GroupHeader,
   Kbd,
@@ -893,32 +894,35 @@ export function DemoSignIn() {
   useAppearanceFromAddress();
   const d = useDemoT();
   return (
-    <Gate title={d("signIn")} subtitle={d("signIn.text")}>
-      <TextField
-        label={d("email")}
-        type="email"
-        placeholder="you@nova.example"
-        autoComplete="off"
-      />
-      <TextField
-        label={d("password")}
-        type="password"
-        defaultValue="demo-password"
-        autoComplete="off"
-      />
-      <MainActionKey
-        className="mt-1.5 w-full"
-        pendingLabel={d("signingIn")}
-        successLabel={d("signedIn")}
-        onAction={() => wait(900)}
-      >
-        {d("continue")}
-      </MainActionKey>
-      <Divider>{d("or")}</Divider>
-      <Key size="lg" className="w-full">
-        <KeyRound aria-hidden />
-        {d("usePasskey")}
-      </Key>
-    </Gate>
+    <>
+      <GateDots />
+      <Gate title={d("signIn")} subtitle={d("signIn.text")}>
+        <TextField
+          label={d("email")}
+          type="email"
+          placeholder="you@nova.example"
+          autoComplete="off"
+        />
+        <TextField
+          label={d("password")}
+          type="password"
+          defaultValue="demo-password"
+          autoComplete="off"
+        />
+        <MainActionKey
+          className="mt-1.5 w-full"
+          pendingLabel={d("signingIn")}
+          successLabel={d("signedIn")}
+          onAction={() => wait(900)}
+        >
+          {d("continue")}
+        </MainActionKey>
+        <Divider>{d("or")}</Divider>
+        <Key size="lg" className="w-full">
+          <KeyRound aria-hidden />
+          {d("usePasskey")}
+        </Key>
+      </Gate>
+    </>
   );
 }

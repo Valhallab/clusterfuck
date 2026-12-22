@@ -10,7 +10,7 @@ import { errorText } from "@/lib/errors.ts";
 import { enter } from "@/lib/session.ts";
 import { fullMoment } from "@/lib/time.ts";
 import { createPasskey, passkeysSupported } from "@/lib/webauthn.ts";
-import { Divider, Gate, Key, MainActionKey, TextField } from "@/ui/index.ts";
+import { Divider, Gate, GateDots, Key, MainActionKey, TextField } from "@/ui/index.ts";
 import { CodeField } from "./code-field.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { useTitle } from "./parts.tsx";
@@ -213,7 +213,12 @@ function Factor({
 /** `/enroll#<token>`: the first access to the application, or a new one after a loss. */
 export default function Enroll() {
   const token = useLocation().hash.slice(1);
-  return <Enrollment key={token} token={token} />;
+  return (
+    <>
+      <GateDots />
+      <Enrollment key={token} token={token} />
+    </>
+  );
 }
 
 function Enrollment({ token }: { token: string }) {
