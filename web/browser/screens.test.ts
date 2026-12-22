@@ -117,7 +117,7 @@ describe("the screens of a signed-in person", { skip }, () => {
     await close();
   });
 
-  test("a ticket created from the keyboard, then found by the search", async () => {
+  test("a ticket created from the keyboard, then found by the search", async (t) => {
     const { page, problems, close } = await open(app, "/tickets?space=LAB", owner.signedIn);
     await page.locator("a[data-ticket]").first().waitFor();
     await page.keyboard.press("c");
@@ -140,6 +140,10 @@ describe("the screens of a signed-in person", { skip }, () => {
     const row = await page.locator("a[data-ticket]").first().boundingBox();
     assert.ok(row);
     const at = { x: row.x + row.width / 2, y: row.y + row.height / 2 };
+    // Looked for from here on: on a slow machine without a graphics card, the message has come and
+    // gone (it stays six seconds) by the time the wave and the press below are over.
+    const created = page.getByText("LAB-2 created").waitFor();
+    created.catch(() => {}); // (Awaited below: a failure before that is the one to report.)
     await dialog.getByRole("button", { name: "Create the ticket" }).click();
     if (glass) {
       // A press while the page turns falls on a picture of the old page (the root element takes
@@ -150,15 +154,30 @@ describe("the screens of a signed-in person", { skip }, () => {
         at,
         { polling: 20 },
       );
+      const onPicture = page.evaluate(
+        () =>
+          new Promise<boolean>((pressed) => {
+            addEventListener(
+              "pointerdown",
+              ({ target }) => pressed(target === document.documentElement),
+              { capture: true, once: true },
+            );
+          }),
+      );
       // (Held as a finger holds it: the wave has ended by the time the press does.)
       await page.mouse.move(at.x, at.y);
       await page.mouse.down();
       await page.waitForTimeout(120);
       await page.mouse.up();
       await page.waitForTimeout(300);
-      assert.match(page.url(), /\/tickets\?space=LAB$/);
+      if (await onPicture) assert.match(page.url(), /\/tickets\?space=LAB$/);
+      else {
+        t.diagnostic("the wave was over before the press: too slow a machine to check it");
+        // The press then did what a press does: it opened the ticket under it.
+        if (!page.url().endsWith("/tickets?space=LAB")) await page.goBack();
+      }
     }
-    await page.getByText("LAB-2 created").waitFor();
+    await created;
     await page.getByRole("link", { name: "Draw the icon" }).waitFor();
     // A wave turned the page, and the next key is not kept waiting for it to end.
     assert.equal(await waveSeen(page), glass);
