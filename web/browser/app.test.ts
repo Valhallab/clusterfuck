@@ -241,7 +241,7 @@ describe("the application in a browser", { skip }, () => {
     await close();
   });
 
-  test("chart dots are one same square on a screen at a fractional scale", async () => {
+  test("dots of the charts and of the mark are one same square at a fractional scale", async () => {
     // The scale of a real screen, where the page is laid out in screen pixels: an emulated one
     // only stretches the picture.
     const browser = await chromium.launch({
@@ -260,6 +260,25 @@ describe("the application in a browser", { skip }, () => {
       );
       // 8 px is 10.4 screen pixels there: left as it is, a dot is drawn 10 or 11 pixels wide.
       assert.deepEqual([...new Set(sizes.map(String))], ["10.00,10.00"]);
+      // The mark, on the sign-in screen: nine dots of one size, and one gap between them.
+      await page.goto(app.origin);
+      await page.locator(".mark").first().waitFor();
+      const mark = await page
+        .locator(".mark")
+        .first()
+        .evaluate((tile) => {
+          const dots = [...tile.querySelectorAll("b")].map((dot) => dot.getBoundingClientRect());
+          const [first = new DOMRect()] = dots;
+          return dots.map((dot) =>
+            [dot.width, dot.height, dot.left - first.left, dot.top - first.top].map(
+              (length) => Math.round(length * devicePixelRatio * 100) / 100,
+            ),
+          );
+        });
+      assert.deepEqual(
+        mark,
+        Array.from({ length: 9 }, (_, i) => [5, 5, (i % 3) * 8, Math.floor(i / 3) * 8]),
+      );
     } finally {
       await browser.close();
     }

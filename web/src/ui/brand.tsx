@@ -7,19 +7,12 @@ const DOT = { on: "bg-dot-on", off: "bg-dot-off", accent: "dot-accent bg-accent"
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cx(
-        "well grid size-7.5 flex-none grid-cols-[repeat(3,4px)] place-content-center gap-0.75 rounded-[9px]",
-        className,
-      )}
-    >
+    <span aria-hidden className={cx("mark well size-7.5 flex-none rounded-[9px]", className)}>
       {DOTS.map((kind, i) => (
-        <i
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed mark
-          key={i}
-          className={cx("size-1 rounded-full", DOT[kind])}
-        />
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed mark
+        <i key={i}>
+          <b className={DOT[kind]} />
+        </i>
       ))}
     </span>
   );
