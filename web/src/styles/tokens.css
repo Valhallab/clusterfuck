@@ -107,7 +107,7 @@
     @slot;
   }
 }
-@custom-variant narrow-chart {
+@custom-variant narrow-panel {
   @media (max-width: 860px) {
     @slot;
   }

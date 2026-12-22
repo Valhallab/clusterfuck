@@ -260,11 +260,19 @@
 
   /* Rows: a hairline between two rows, a hover tint on rows that are links. */
   .row {
+    position: relative;
     border-radius: var(--radius-key);
   }
   .row + .row {
-    box-shadow: 0 -1px 0 var(--line);
     border-radius: 0;
+    /* (Not a shadow: at a fractional scale it also shows along the side of the row.) */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px 0 auto;
+      height: 1px;
+      background: var(--line);
+    }
   }
   .row-link {
     @media (hover: hover) {

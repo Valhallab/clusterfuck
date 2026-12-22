@@ -262,19 +262,19 @@ export type TokenRowProps = {
 /** An agent token: name, rights, reach, last use and its action. */
 export function TokenRow({ name, scope, spaces, lastUsed, action }: TokenRowProps) {
   return (
-    <Row phone="inline" className="narrow-row:flex-wrap narrow-row:gap-y-1 narrow-row:py-2.5">
+    <Row phone="inline" className="narrow-panel:flex-wrap narrow-panel:gap-y-1 narrow-panel:py-2.5">
       <BotBadge />
-      <RowTitle className="narrow-row:basis-[calc(100%-140px)]">{name}</RowTitle>
-      <Chip className="narrow-row:order-2 narrow-row:ml-8">{scope}</Chip>
+      <RowTitle className="narrow-panel:basis-[calc(100%-140px)]">{name}</RowTitle>
+      <Chip className="narrow-panel:order-2 narrow-panel:ml-8">{scope}</Chip>
       {spaces && (
-        <span className="flex narrow-row:order-2">
+        <span className="flex narrow-panel:order-2">
           <RowMeta>{spaces}</RowMeta>
         </span>
       )}
-      <span className="narrow-row:order-3 narrow-row:ml-auto">
+      <span className="narrow-panel:order-3 narrow-panel:ml-auto">
         <RowWhen auto>{lastUsed}</RowWhen>
       </span>
-      {action && <span className="flex-none narrow-row:order-1">{action}</span>}
+      {action && <span className="flex-none narrow-panel:order-1">{action}</span>}
     </Row>
   );
 }

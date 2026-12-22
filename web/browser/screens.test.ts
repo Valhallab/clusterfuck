@@ -448,6 +448,10 @@ describe("the screens of a signed-in person", { skip }, () => {
     );
     await second.close();
 
+    // The name of a token is what tells it from the others: it keeps its place in a narrow column.
+    const name = page.locator(".row").getByText("Build agent", { exact: true });
+    assert.ok(((await name.boundingBox())?.width ?? 0) > 60);
+
     await page.getByRole("button", { name: "Create a token" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill("Build agent");

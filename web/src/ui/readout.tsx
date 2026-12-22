@@ -17,7 +17,7 @@ export type FigureProps = {
 export function Figure({ value, label, caption, className }: FigureProps) {
   const t = useT();
   return (
-    <div className={cx("min-w-37.5 narrow-chart:min-w-0 narrow-chart:flex-1", className)}>
+    <div className={cx("min-w-37.5 narrow-panel:min-w-0 narrow-panel:flex-1", className)}>
       <p className="text-figure leading-none font-medium tracking-tight proportional-nums">
         <span className="sr-only">{t("label.before", { label })}</span>
         {value}
@@ -38,7 +38,7 @@ export function Facts({
   return (
     <dl
       className={cx(
-        "grid min-w-37.5 flex-none content-center narrow-chart:min-w-0 narrow-chart:flex-1",
+        "grid min-w-37.5 flex-none content-center narrow-panel:min-w-0 narrow-panel:flex-1",
         className,
       )}
     >
@@ -95,12 +95,12 @@ export function Readout({
 }) {
   return (
     <div className="@container">
-      <div className="flex items-stretch gap-5.5 narrow-chart:flex-wrap narrow-chart:gap-3.5">
-        <div className="grid flex-none gap-3 narrow-chart:basis-full narrow-chart:grid-cols-2 narrow-chart:items-center">
+      <div className="flex items-stretch gap-5.5 narrow-panel:flex-wrap narrow-panel:gap-3.5">
+        <div className="grid flex-none gap-3 narrow-panel:basis-full narrow-panel:grid-cols-2 narrow-panel:items-center">
           {display}
           {facts}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-end narrow-chart:basis-full">
+        <div className="flex min-w-0 flex-1 flex-col justify-end narrow-panel:basis-full">
           {children}
         </div>
       </div>
