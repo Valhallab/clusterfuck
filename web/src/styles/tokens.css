@@ -7,6 +7,8 @@
 :root {
   --sans: "Instrument Sans", "Instrument Sans Fallback", system-ui, sans-serif;
   --mono: "Departure Mono", "Departure Mono Fallback", ui-monospace, monospace;
+  /* Width of the side menu: what stays at the bottom of the screen is centred beside it. */
+  --side: 252px;
 
   /* Ticket states: fixed, never tied to the accent. */
   --st-progress: #D99A00;

@@ -20,12 +20,11 @@ import type { TicketDetail, TicketLink } from "#shared/tickets.ts";
 import { useT } from "@/i18n/index.ts";
 import { api, apiPath } from "@/lib/api.ts";
 import { type TicketChange, useReport, useTicketChange } from "@/lib/changes.ts";
-import { copyText } from "@/lib/clipboard.ts";
+import { copyLink } from "@/lib/clipboard.ts";
 import { MAX } from "@/lib/constants.ts";
 import { useDraft } from "@/lib/drafts.ts";
 import { Canceled } from "@/lib/errors.ts";
 import { ticketsPath } from "@/lib/filters.ts";
-import { notify } from "@/lib/notices.ts";
 import {
   activityQuery,
   actorsQuery,
@@ -590,15 +589,7 @@ function Sheet({ ticket }: { ticket: TicketDetail }) {
                 <MenuContent align="end">
                   <MenuItem
                     icon={<LinkIcon aria-hidden />}
-                    onSelect={() =>
-                      void copyText(window.location.origin + ticketPath(ticket.key)).then((done) =>
-                        notify(
-                          done
-                            ? { tone: "done", text: t("copy.link") }
-                            : { tone: "problem", text: t("copy.refused") },
-                        ),
-                      )
-                    }
+                    onSelect={() => void copyLink(t, ticketPath(ticket.key))}
                   >
                     {t("ticket.copyLink")}
                   </MenuItem>

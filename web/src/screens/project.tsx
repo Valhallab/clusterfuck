@@ -30,7 +30,7 @@ import { useFrame } from "./actions.ts";
 import { CommentBox, CommentEntry, withComment } from "./comments.tsx";
 import { Folded } from "./folded.tsx";
 import { Markdown, Mono, MoreKey, PROJECT_MARK, percent, Unread, useTitle } from "./parts.tsx";
-import { rowsOf, TicketGroup } from "./ticket-rows.tsx";
+import { idChars, rowsOf, TicketGroup } from "./ticket-rows.tsx";
 
 function Milestones({ milestones }: { milestones: readonly Milestone[] }) {
   const t = useT();
@@ -79,7 +79,7 @@ function Tickets({ project }: { project: ProjectDetail }) {
       {tickets.length === 0 ? (
         <Empty title={t("project.noTickets")} />
       ) : (
-        <Rows>
+        <Rows idChars={idChars(tickets)}>
           {LIST_STATES.map((state) => {
             const some = tickets.filter((ticket) => ticket.state === state);
             return (

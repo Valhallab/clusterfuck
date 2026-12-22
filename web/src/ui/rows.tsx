@@ -1,4 +1,10 @@
-import { cloneElement, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
+import {
+  type CSSProperties,
+  cloneElement,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { Priority, TicketState } from "#shared/common.ts";
 import { useT } from "@/i18n/index.ts";
 import { cx } from "./cx.ts";
@@ -6,9 +12,20 @@ import { DotBar, Percent } from "./dot-bar.tsx";
 import { PriorityGlyph, StateGlyph } from "./glyphs.tsx";
 import { BotBadge, Chip, Tag } from "./marks.tsx";
 
+export type RowsProps = HTMLAttributes<HTMLDivElement> & {
+  /** Characters of the longest identifier (`RowId`) of the list: they then stand in one column. */
+  idChars?: number;
+};
+
 /** A dense list: rows separated by hairlines. */
-export function Rows({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx("@container flex flex-col", className)} {...rest} />;
+export function Rows({ className, idChars, style, ...rest }: RowsProps) {
+  return (
+    <div
+      className={cx("@container flex flex-col", className)}
+      style={idChars ? ({ ...style, "--row-id-chars": idChars } as CSSProperties) : style}
+      {...rest}
+    />
+  );
 }
 
 /** Several lines on phones. */
@@ -17,18 +34,46 @@ const WRAP = "phone:flex-wrap phone:gap-y-1 phone:py-2.5";
 export type RowProps = HTMLAttributes<HTMLElement> & {
   /** A link element (`<Link to="..." />`): it becomes the row, so the whole line is one target. */
   link?: ReactElement<{ className?: string }>;
+  /**
+   * Something to press on each side of the link (a `CheckBox`, a key): the link is then only the
+   * middle of the row. They show when the row is pointed at, has the focus or is ticked, always
+   * on a touch screen.
+   */
+  before?: ReactNode;
+  after?: ReactNode;
   /** Phone layout: `stack` puts the title on its own line (default), `inline` keeps one line. */
   phone?: "stack" | "inline";
 };
 
 /** One line of a list. Compose it with `RowId`, `RowTitle`, `RowMeta`, `RowWhen` and any mark. */
-export function Row({ link, phone = "stack", className, children, ...rest }: RowProps) {
-  const classes = cx(
-    "row flex min-h-10 items-center gap-2.5 px-2 py-1.5 text-inherit no-underline",
-    phone === "stack" && `row-stack phone:px-1.5 ${WRAP}`,
-    link && "row-link hit",
-    className,
+export function Row({
+  link,
+  before,
+  after,
+  phone = "stack",
+  className,
+  children,
+  ...rest
+}: RowProps) {
+  const stack = phone === "stack";
+  const edge = cx("row px-2", stack && "phone:px-1.5");
+  const line = cx(
+    "flex min-h-10 items-center gap-2.5 py-1.5 text-inherit no-underline",
+    stack && `row-stack ${WRAP}`,
   );
+  if (link && (before || after))
+    return (
+      <div className={cx(edge, "row-edit flex items-center gap-2.5", className)} {...rest}>
+        {before}
+        {cloneElement(
+          link,
+          { className: cx(line, "hit min-w-0 flex-1 outline-none", link.props.className) },
+          children,
+        )}
+        {after}
+      </div>
+    );
+  const classes = cx(edge, line, link && "row-link hit", className);
   if (link)
     return cloneElement(link, { ...rest, className: cx(classes, link.props.className) }, children);
   return (
@@ -38,9 +83,13 @@ export function Row({ link, phone = "stack", className, children, ...rest }: Row
   );
 }
 
-/** Ticket identifier, in monospace. */
+/** Ticket identifier, in monospace: one column when the list gives `idChars`. */
 export function RowId({ children }: { children: ReactNode }) {
-  return <span className="w-13.5 flex-none font-mono text-mono text-ink-3">{children}</span>;
+  return (
+    <span className="w-[calc(var(--row-id-chars)*1ch)] min-w-13.5 flex-none font-mono text-mono whitespace-nowrap text-ink-3">
+      {children}
+    </span>
+  );
 }
 
 /** The main text of a row; cut with an ellipsis on wide screens, wrapped on phones. */
@@ -85,17 +134,27 @@ export function GroupHeader({
   mark,
   count,
   level = 3,
+  before,
   children,
 }: {
   mark?: ReactNode;
   count?: ReactNode;
+  /** A `CheckBox` before the heading, to select the whole group. */
+  before?: ReactNode;
   /** Heading level: 2 when the list is the screen itself, 3 under a panel's title. */
   level?: 2 | 3;
   children: ReactNode;
 }) {
   const Heading = `h${level}` as const;
   return (
-    <Heading className="flex items-center gap-2.25 px-2 pt-3.5 pb-1.5 font-semibold first:pt-0.5">
+    <Heading
+      className={cx(
+        "flex items-center px-2 pt-3.5 pb-1.5 font-semibold first:pt-0.5",
+        // The box stands above the ones of the rows.
+        before ? "row-edit gap-2.5 phone:px-1.5" : "gap-2.25",
+      )}
+    >
+      {before}
       {mark}
       {children}
       {count !== undefined && (
@@ -118,7 +177,7 @@ export type TicketRowProps = {
   when: ReactNode;
   /** The link element (`<Link to="..." />`); without it the row is not clickable. */
   link?: RowProps["link"];
-};
+} & Omit<RowProps, "id" | "title" | "link" | "phone" | "children">;
 
 /** A ticket in a list: priority, identifier, state, title, labels, context, assignee, date. */
 export function TicketRow({
@@ -130,10 +189,10 @@ export function TicketRow({
   meta,
   who,
   when,
-  link,
+  ...rest
 }: TicketRowProps) {
   return (
-    <Row link={link}>
+    <Row {...rest}>
       <PriorityGlyph priority={priority} />
       <RowId>{id}</RowId>
       <StateGlyph state={state} />

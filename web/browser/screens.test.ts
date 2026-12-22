@@ -517,4 +517,153 @@ describe("the screens of a signed-in person", { skip }, () => {
     assert.deepEqual(more, []);
     await close();
   });
+
+  test("tickets: changed from the list, one or several, without opening them", async () => {
+    const call = <T>(method: string, path: string, body?: unknown) =>
+      owner.call<T>(method, `/api/v1${path}`, body);
+    await call("POST", "/spaces", { key: "QE", name: "Quick" });
+    for (const title of ["First", "Second", "Third", "Fourth"])
+      await call("POST", "/tickets", { space: "QE", title, state: "todo" });
+    type Read = { state: string; priority: string; labels: string[]; archivedAt: string | null };
+    const read = (key: string) => call<Read>("GET", `/tickets/${key}`);
+
+    const { page, problems, close } = await open(app, "/tickets?space=QE", owner.signedIn);
+    const link = (key: string) => page.locator(`a[data-ticket="${key}"]`);
+    const row = (key: string) => page.locator(".row", { has: link(key) });
+    const saved = (key: string) =>
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" && response.url().endsWith(`/tickets/${key}`),
+      );
+    await link("QE-1").waitFor();
+
+    // The key at the end of a row.
+    await row("QE-1").hover();
+    await page.getByRole("button", { name: "Change QE-1" }).click();
+    await page.getByRole("menuitem", { name: "Priority" }).click();
+    let answer = saved("QE-1");
+    await page.getByRole("menuitemradio", { name: "Urgent" }).click();
+    await link("QE-1").locator('[data-priority="urgent"]').waitFor();
+    await answer;
+    assert.equal((await read("QE-1")).priority, "urgent");
+
+    // A right-click: the same menu, with what the browser's own offered on a link.
+    await row("QE-2").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Copy the link" }).waitFor();
+    const [tab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.getByRole("menuitem", { name: "Open in a new tab" }).click(),
+    ]);
+    await tab.waitForURL(/\/tickets\/QE-2$/);
+    await tab.close();
+    await row("QE-2").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Status" }).click();
+    answer = saved("QE-2");
+    await page.getByRole("menuitemradio", { name: "In progress" }).click();
+    await link("QE-2").locator('[data-state="in_progress"]').waitFor();
+    await answer;
+    assert.equal((await read("QE-2")).state, "in_progress");
+    await page.getByRole("heading", { name: "In progress" }).waitFor();
+
+    // A selection: a box, a range with Shift, the keyboard, a whole group.
+    const bar = page.getByRole("toolbar", { name: "Selected tickets" });
+    const todo = page.locator('.row:has([data-state="todo"]) input[type="checkbox"]');
+    await page.waitForFunction(
+      () => document.querySelectorAll('.row:has([data-state="todo"])').length === 3,
+    );
+    await todo.nth(0).click();
+    await todo.nth(2).click({ modifiers: ["Shift"] });
+    await bar.getByText("3 selected").waitFor();
+    await page.locator("main h1").click();
+    await page.keyboard.press("Escape");
+    await bar.waitFor({ state: "detached" });
+    await page.keyboard.press("j");
+    await page.keyboard.press("x");
+    await bar.getByText("1 selected").waitFor();
+    await page.keyboard.press("x");
+    await bar.waitFor({ state: "detached" });
+    await page.getByRole("checkbox", { name: "Select all: To do" }).click();
+    await bar.getByText("3 selected").waitFor();
+
+    // The bar changes them all at once; they stay selected for the next change.
+    const others = ["QE-1", "QE-3", "QE-4"];
+    let answers = Promise.all(others.map(saved));
+    await bar.getByRole("button", { name: "Labels" }).click();
+    const bug = page.getByRole("menuitemcheckbox", { name: "Bug" });
+    await bug.click();
+    await answers;
+    await page.waitForFunction(() => document.querySelectorAll(".row [data-ticket]").length === 4);
+    assert.equal(await bug.getAttribute("aria-checked"), "true");
+    await page.keyboard.press("Escape");
+    for (const key of others) assert.deepEqual((await read(key)).labels, ["Bug"], key);
+    await bar.getByText("3 selected").waitFor();
+
+    // Only the tickets a choice changes are sent: QE-1 already is urgent.
+    const sent: string[] = [];
+    const note = (request: { method(): string; url(): string }) => {
+      if (request.method() === "PATCH") sent.push(request.url().split("/").pop() ?? "");
+    };
+    page.on("request", note);
+    await bar.getByRole("button", { name: "Priority" }).click();
+    await page.getByRole("menuitemradio", { name: "Urgent" }).click();
+    await page.getByText("2 tickets changed").waitFor();
+    page.off("request", note);
+    assert.deepEqual(sent.sort(), ["QE-3", "QE-4"]);
+    assert.equal((await read("QE-4")).priority, "urgent");
+
+    // A right-click on a selected row is about the selection; archiving several asks first.
+    await row("QE-3").click({ button: "right" });
+    await page.getByRole("menu").getByText("3 tickets").waitFor();
+    assert.equal(await page.getByRole("menuitem", { name: "Open in a new tab" }).count(), 0);
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    const question = page.getByRole("dialog", { name: "Archive 3 tickets?" });
+    await question.waitFor();
+    answers = Promise.all(others.map(saved));
+    await question.getByRole("button", { name: "Archive" }).click();
+    await answers;
+    await page.getByText("3 tickets archived").waitFor();
+    await link("QE-1").waitFor({ state: "detached" });
+    await bar.waitFor({ state: "detached" });
+    for (const key of others) assert.ok((await read(key)).archivedAt, key);
+    assert.equal(await page.locator("a[data-ticket]").count(), 1);
+
+    assert.deepEqual(await problems(), []);
+
+    // A refusal names the ticket and the row comes back as it was.
+    await page.route("**/api/v1/tickets/QE-2", (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 403, json: { error: { code: "forbidden", message: "no" } } })
+        : route.continue(),
+    );
+    await row("QE-2").hover();
+    await page.getByRole("button", { name: "Change QE-2" }).click();
+    await page.getByRole("menuitem", { name: "Priority" }).click();
+    await page.getByRole("menuitemradio", { name: "High" }).click();
+    await page.getByText(/1 ticket not changed \(QE-2\)/).waitFor();
+    await link("QE-2").locator('[data-priority="none"]').waitFor();
+    await close();
+
+    // On a phone: the key is always there, the boxes come with a first selection.
+    const phone = await open(app, "/tickets?space=QE", { ...owner.signedIn, ...PHONE });
+    const key = phone.page.getByRole("button", { name: "Change QE-2" });
+    await key.waitFor();
+    assert.equal(await key.evaluate((element) => getComputedStyle(element).opacity), "1");
+    assert.equal(await phone.page.getByRole("checkbox").count(), 0);
+    await key.tap();
+    await phone.page.getByRole("menuitem", { name: "Status" }).tap();
+    const choices = phone.page.getByRole("menuitemradio", { name: "Backlog" });
+    await choices.waitFor();
+    const box = await phone.page.getByRole("menu").last().boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
+    await phone.page.keyboard.press("Escape");
+    await phone.page.keyboard.press("Escape");
+    await key.tap();
+    await phone.page.getByRole("menuitem", { name: "Select" }).tap();
+    await phone.page.getByText("1 selected").waitFor();
+    assert.equal(await phone.page.getByRole("checkbox").count(), 2);
+    assert.deepEqual(await smallTargets(phone.page), []);
+    assert.equal(await spill(phone.page), 0);
+    assert.deepEqual(await phone.problems(), []);
+    await phone.close();
+  });
 });

@@ -94,7 +94,7 @@ export function AppShell({
   const main = useRef<HTMLElement>(null);
   useScreenChange(main);
   return (
-    <div className="grid min-h-dvh grid-cols-[252px_minmax(0,1fr)] phone:grid-cols-1">
+    <div className="grid min-h-dvh grid-cols-[var(--side)_minmax(0,1fr)] phone:grid-cols-1">
       <a
         href="#main"
         className="key-face fixed top-2 left-2 z-50 inline-flex min-h-8.5 -translate-y-20 items-center rounded-key px-3 font-medium text-ink focus-visible:translate-y-0 coarse:min-h-11"

@@ -5,8 +5,8 @@ import { type MessageKey, useT } from "@/i18n/index.ts";
 import { api } from "@/lib/api.ts";
 import { deviceName, readAgent } from "@/lib/device.ts";
 import { Field, Key, Panel, PanelHeader } from "@/ui/index.ts";
+import { useRemoval } from "../confirm-removal.tsx";
 import { Mono, MoreKey, When } from "../parts.tsx";
-import { useRemoval } from "./confirm-removal.tsx";
 import { refreshAccess, sessionsQuery } from "./queries.ts";
 
 const refreshSessions = () => refreshAccess(sessionsQuery);

@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useT } from "@/i18n/index.ts";
 import { ActionKey, Dialog, Key } from "@/ui/index.ts";
-import { FormProblem, useProblems } from "../form.tsx";
+import { FormProblem, useProblems } from "./form.tsx";
 
 type Removal = {
   title: string;
   text: string;
-  /** What the key does: "Remove", "Revoke". */
+  /** What the key does: "Remove", "Revoke", "Archive". */
   action: string;
   run: () => Promise<unknown>;
 };
 
-/** Asks before something that cannot be undone; a refusal is explained in the window. */
+/** Asks before something heavy to take back; a refusal is explained in the window. */
 function ConfirmRemoval({ removal, onClose }: { removal: Removal; onClose: () => void }) {
   const t = useT();
   const { problems, run } = useProblems();

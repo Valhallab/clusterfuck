@@ -17,7 +17,9 @@ import {
   Avatar,
   BotBadge,
   Brand,
+  CheckBox,
   Chip,
+  ContextArea,
   Count,
   Crumbs,
   Dialog,
@@ -270,6 +272,35 @@ test("rows: a ticket line is one link with its identifier, state and priority", 
   );
 });
 
+test("rows: with a box and a key, the link is the middle of the line", () => {
+  const markup = html(
+    <TicketRow
+      id="NV-22"
+      title="Sign-in code"
+      state="todo"
+      priority="high"
+      when="26 Oct"
+      link={<a href="/tickets/NV-22" />}
+      before={<CheckBox aria-label="Select NV-22" checked onCheckedChange={nothing} />}
+      after={<Key size="sm" iconOnly aria-label="Change NV-22" />}
+    />,
+  );
+  assert.match(markup, /^<div class="[^"]*\brow\b[^"]*">/);
+  const [before = "", link = "", after = ""] = markup.split(
+    /<a href="\/tickets\/NV-22"[^>]*>|<\/a>/,
+  );
+  assert.match(before, /<input[^>]*type="checkbox"/);
+  assert.match(before, /aria-label="Select NV-22"/);
+  assert.match(before, /checked=""/);
+  for (const text of ["NV-22", "Sign-in code", "26 Oct"]) assert.ok(link.includes(text), text);
+  assert.doesNotMatch(link, /<input|<button/, "nothing to press inside the link");
+  assert.match(after, /^<button[^>]*aria-label="Change NV-22"/);
+  assert.doesNotMatch(
+    html(<CheckBox aria-label="All" checked={false} mixed onCheckedChange={nothing} />),
+    /checked=""/,
+  );
+});
+
 test("rows: project and token lines", () => {
   const project = html(<ProjectRow name="Nova 1.0" spaces="NV" percent={94} />);
   assert.match(project, /Nova 1\.0/);
@@ -420,6 +451,16 @@ test("menus and tooltip: the trigger stays a plain key", () => {
   );
   assert.match(select, /Priority: <\/span>.*High/s, "named by the choice, then its value");
   assert.match(select, /Priority/);
+  const area = html(
+    <ContextArea menu={<MenuItem>Edit</MenuItem>}>
+      <div>Row</div>
+    </ContextArea>,
+  );
+  assert.match(
+    area,
+    /^<div[^>]*>Row<\/div>$/,
+    "the area is its child, the menu is not in the page",
+  );
   const tip = html(
     <Tooltip label="Edit">
       <Key iconOnly aria-label="Edit" />

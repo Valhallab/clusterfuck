@@ -56,7 +56,8 @@ import {
 import { useFrame } from "./actions.ts";
 import { FirstSpace } from "./first-space.tsx";
 import { MoreKey, Unread, useTitle } from "./parts.tsx";
-import { rowsOf, TicketGroup } from "./ticket-rows.tsx";
+import { ListEditing } from "./ticket-actions.tsx";
+import { idChars, rowsOf, TicketGroup } from "./ticket-rows.tsx";
 
 /** Several choices of a filter, with their number on the key. */
 function FilterMenu<T extends string>({
@@ -252,15 +253,28 @@ function Filter({
   );
 }
 
-/** One read per state on screen, each with its own pages. */
+/**
+ * One read per state on screen, each with its own pages. While they are read again after a
+ * change of state, a ticket is in two of them for a moment: it shows once.
+ */
 function useGroups(filters: Filters) {
   const { state: states, ...rest } = filters;
+  const seen = new Set<string>();
   return LIST_STATES.map((state) => ({
     state,
     shown: states.includes(state),
     // biome-ignore lint/correctness/useHookAtTopLevel: a constant list, always in the same order
     query: useInfiniteQuery({ ...ticketsQuery(rest, state), enabled: states.includes(state) }),
-  })).filter((group) => group.shown);
+  }))
+    .filter((group) => group.shown)
+    .map((group) => ({
+      ...group,
+      tickets: rowsOf(group.query.data).filter((ticket) => {
+        const first = !seen.has(ticket.key);
+        seen.add(ticket.key);
+        return first;
+      }),
+    }));
 }
 
 /** J and K, or the arrows, move from ticket to ticket; Enter opens the one with the focus. */
@@ -277,7 +291,12 @@ function useListKeys() {
     next?.focus();
     next?.scrollIntoView({ block: "nearest" });
   };
-  useShortcuts({ j: move(1), k: move(-1), ArrowDown: move(1), ArrowUp: move(-1) });
+  useShortcuts({
+    j: move(1),
+    k: move(-1),
+    ArrowDown: move(1),
+    ArrowUp: move(-1),
+  });
 }
 
 function Hints() {
@@ -290,6 +309,7 @@ function Hints() {
           ["J", "tickets.keys.next"],
           ["K", "tickets.keys.previous"],
           ["Enter", "tickets.keys.open"],
+          ["X", "tickets.keys.select"],
           ["C", "action.newTicket"],
           ["/", "tickets.keys.filter"],
         ] as const
@@ -312,6 +332,7 @@ export default function Tickets() {
   const { data: spaces } = useQuery(spacesQuery);
   const { data: overview } = useQuery(overviewQuery);
   const groups = useGroups(filters);
+  const shown = groups.flatMap((group) => group.tickets);
   useListKeys();
 
   const only = filters.space.length === 1 ? filters.space[0] : undefined;
@@ -331,7 +352,7 @@ export default function Tickets() {
   const missing =
     groups.find((group) => group.query.isError && !group.query.data) ??
     groups.find((group) => !group.query.data);
-  const filled = groups.filter((group) => rowsOf(group.query.data).length > 0);
+  const filled = groups.filter((group) => group.tickets.length > 0);
   const create = () => frame.create({ space: only, project: filters.project ?? undefined });
   if (spaces?.length === 0) return <FirstSpace />;
   return (
@@ -342,51 +363,53 @@ export default function Tickets() {
           {t("action.newTicket")}
         </Key>
       </PageHead>
-      {missing ? (
-        <Unread query={missing.query} className="min-h-120" />
-      ) : (
-        <Panel aria-busy={groups.some((group) => group.query.isPlaceholderData)}>
-          <Filter filters={filters} change={change} />
-          {filled.length === 0 ? (
-            <Empty
-              title={t(filtered ? "tickets.none" : "tickets.allDone")}
-              action={
-                filtered ? (
-                  <Key onClick={() => change({ ...DEFAULT_FILTERS, space: filters.space })}>
-                    {t("tickets.clear")}
-                  </Key>
-                ) : (
-                  <Key onClick={create}>
-                    <Plus aria-hidden />
-                    {t("action.newTicket")}
-                  </Key>
-                )
-              }
-            >
-              {t(filtered ? "tickets.none.text" : "tickets.allDone.text")}
-            </Empty>
-          ) : (
-            <Rows>
-              {filled.map(({ state, query }) => {
-                const tickets = rowsOf(query.data);
-                const count = narrowed ? undefined : exact([state]);
-                return (
-                  <Fragment key={state}>
-                    <TicketGroup
-                      state={state}
-                      level={2}
-                      tickets={tickets}
-                      count={count ?? `${tickets.length}${query.hasNextPage ? "+" : ""}`}
-                      withProject={!filters.project}
-                    />
-                    <MoreKey query={query} label={t("tickets.showMore")} className="px-2 py-2" />
-                  </Fragment>
-                );
-              })}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {/* Nothing is selected in a list that is not shown; it comes back with the list. */}
+      <ListEditing shown={missing ? [] : shown}>
+        {missing ? (
+          <Unread query={missing.query} className="min-h-120" />
+        ) : (
+          <Panel aria-busy={groups.some((group) => group.query.isPlaceholderData)}>
+            <Filter filters={filters} change={change} />
+            {filled.length === 0 ? (
+              <Empty
+                title={t(filtered ? "tickets.none" : "tickets.allDone")}
+                action={
+                  filtered ? (
+                    <Key onClick={() => change({ ...DEFAULT_FILTERS, space: filters.space })}>
+                      {t("tickets.clear")}
+                    </Key>
+                  ) : (
+                    <Key onClick={create}>
+                      <Plus aria-hidden />
+                      {t("action.newTicket")}
+                    </Key>
+                  )
+                }
+              >
+                {t(filtered ? "tickets.none.text" : "tickets.allDone.text")}
+              </Empty>
+            ) : (
+              <Rows idChars={idChars(shown)}>
+                {filled.map(({ state, query, tickets }) => {
+                  const count = narrowed ? undefined : exact([state]);
+                  return (
+                    <Fragment key={state}>
+                      <TicketGroup
+                        state={state}
+                        level={2}
+                        tickets={tickets}
+                        count={count ?? `${tickets.length}${query.hasNextPage ? "+" : ""}`}
+                        withProject={!filters.project}
+                      />
+                      <MoreKey query={query} label={t("tickets.showMore")} className="px-2 py-2" />
+                    </Fragment>
+                  );
+                })}
+              </Rows>
+            )}
+          </Panel>
+        )}
+      </ListEditing>
       <Hints />
     </>
   );

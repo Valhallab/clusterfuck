@@ -4,9 +4,11 @@ import {
   Bot,
   CircleDashed,
   Copy,
+  Ellipsis,
   FolderKanban,
   KeyRound,
   LifeBuoy,
+  ListChecks,
   Pencil,
   Plus,
   ShieldCheck,
@@ -14,6 +16,7 @@ import {
   Smartphone,
   Tag as TagIcon,
   Trash2,
+  X,
 } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -30,7 +33,9 @@ import {
   ActivityNote,
   Avatar,
   BotBadge,
+  CheckBox,
   Chip,
+  ContextArea,
   Crumbs,
   Dialog,
   Divider,
@@ -57,7 +62,9 @@ import {
   MenuContent,
   MenuItem,
   MenuLabel,
+  MenuOptions,
   MenuSeparator,
+  MenuSub,
   MenuTrigger,
   NeedCard,
   NeedList,
@@ -76,6 +83,7 @@ import {
   Rows,
   SearchField,
   Segmented,
+  SelectionBar,
   SelectMenu,
   StateGlyph,
   Strip,
@@ -157,6 +165,7 @@ export default function Demo() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<TicketState>("in_progress");
   const [filters, setFilters] = useState({ bug: true, feature: false });
+  const [picked, setPicked] = useState<readonly string[]>([]);
 
   /** Demo data holds either a dictionary key or a proper name. */
   const text = (value: string) => (value in en ? d(value as DemoKey) : value);
@@ -176,6 +185,26 @@ export default function Demo() {
     state: s,
     tickets: TICKETS.filter((ticket) => ticket.state === s),
   })).filter((group) => group.tickets.length > 0);
+  const priorities = PRIORITIES.map((p) => ({
+    value: p,
+    label: t(`priority.${p}`),
+    icon: <PriorityGlyph priority={p} decorative />,
+  }));
+  const pick = (ids: readonly string[], on: boolean) =>
+    setPicked((before) => [...before.filter((id) => !ids.includes(id)), ...(on ? ids : [])]);
+  /** The same entries behind the key of a row and its right-click. */
+  const rowMenu = (id: string) => (
+    <>
+      <MenuSub icon={<Signal aria-hidden />} label={d("priority")}>
+        <MenuOptions value="high" onValueChange={() => {}} options={priorities} />
+      </MenuSub>
+      <MenuItem icon={<Copy aria-hidden />}>{d("copyLink")}</MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<ListChecks aria-hidden />} note="X" onSelect={() => pick([id], true)}>
+        {t("tickets.pick")}
+      </MenuItem>
+    </>
+  );
 
   return (
     <AppShell
@@ -379,32 +408,85 @@ export default function Demo() {
             </Key>
           </Toolbar>
           <Rows>
-            {groups.map((group) => (
-              <Fragment key={group.state}>
-                <GroupHeader
-                  mark={<StateGlyph state={group.state} decorative />}
-                  count={group.tickets.length}
-                >
-                  {t(`state.${group.state}`)}
-                </GroupHeader>
-                {group.tickets.map((ticket) => (
-                  <TicketRow
-                    key={ticket.id}
-                    id={ticket.id}
-                    title={d(`ticket.${ticket.id}` as DemoKey)}
-                    state={ticket.state}
-                    priority={ticket.priority}
-                    labels={ticket.labels.map(label)}
-                    meta={ticket.meta}
-                    who={who(ticket.who)}
-                    when={date(ticket.when)}
-                    link={<Link to="#ticket" />}
-                  />
-                ))}
-              </Fragment>
-            ))}
+            {groups.map((group) => {
+              const ids = group.tickets.map((ticket) => ticket.id);
+              const some = ids.filter((id) => picked.includes(id)).length;
+              return (
+                <Fragment key={group.state}>
+                  <GroupHeader
+                    mark={<StateGlyph state={group.state} decorative />}
+                    count={group.tickets.length}
+                    before={
+                      <CheckBox
+                        aria-label={t("tickets.selectGroup", { state: t(`state.${group.state}`) })}
+                        checked={some === ids.length}
+                        mixed={some > 0 && some < ids.length}
+                        onCheckedChange={(on) => pick(ids, on)}
+                      />
+                    }
+                  >
+                    {t(`state.${group.state}`)}
+                  </GroupHeader>
+                  {group.tickets.map((ticket) => (
+                    <ContextArea key={ticket.id} menu={rowMenu(ticket.id)}>
+                      <TicketRow
+                        id={ticket.id}
+                        title={d(`ticket.${ticket.id}` as DemoKey)}
+                        state={ticket.state}
+                        priority={ticket.priority}
+                        labels={ticket.labels.map(label)}
+                        meta={ticket.meta}
+                        who={who(ticket.who)}
+                        when={date(ticket.when)}
+                        link={<Link to="#ticket" />}
+                        before={
+                          <CheckBox
+                            aria-label={t("tickets.select", { ticket: ticket.id })}
+                            checked={picked.includes(ticket.id)}
+                            onCheckedChange={(on) => pick([ticket.id], on)}
+                          />
+                        }
+                        after={
+                          <Menu>
+                            <MenuTrigger>
+                              <Key
+                                size="sm"
+                                iconOnly
+                                aria-label={t("tickets.actions", { ticket: ticket.id })}
+                              >
+                                <Ellipsis aria-hidden />
+                              </Key>
+                            </MenuTrigger>
+                            <MenuContent align="end">{rowMenu(ticket.id)}</MenuContent>
+                          </Menu>
+                        }
+                      />
+                    </ContextArea>
+                  ))}
+                </Fragment>
+              );
+            })}
           </Rows>
         </Panel>
+        {picked.length > 0 && (
+          <SelectionBar aria-label={t("tickets.selection")}>
+            <span className="mr-1.5 font-medium whitespace-nowrap">
+              {t.plural("tickets.selected", picked.length)}
+            </span>
+            <Key size="sm">
+              <Signal aria-hidden />
+              {d("priority")}
+            </Key>
+            <Key
+              size="sm"
+              iconOnly
+              aria-label={t("tickets.unselect")}
+              onClick={() => setPicked([])}
+            >
+              <X aria-hidden />
+            </Key>
+          </SelectionBar>
+        )}
       </Section>
 
       <Section id="ticket" title={d("ticketSheet")}>
@@ -836,11 +918,7 @@ export default function Demo() {
                 aria-label={d("priority")}
                 value="high"
                 onValueChange={() => {}}
-                options={PRIORITIES.map((p) => ({
-                  value: p,
-                  label: t(`priority.${p}`),
-                  icon: <PriorityGlyph priority={p} decorative />,
-                }))}
+                options={priorities}
               />
               <Key onClick={() => setOpen(true)}>{d("openWindow")}</Key>
             </Sample>

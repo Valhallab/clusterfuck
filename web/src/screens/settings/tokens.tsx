@@ -20,10 +20,10 @@ import {
   TextField,
   TokenRow,
 } from "@/ui/index.ts";
+import { useRemoval } from "../confirm-removal.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "../form.tsx";
 import { When } from "../parts.tsx";
 import { CopyKey } from "../secret-text.tsx";
-import { useRemoval } from "./confirm-removal.tsx";
 import { refreshAccess, tokensQuery } from "./queries.ts";
 
 const refreshTokens = () => refreshAccess(tokensQuery);

@@ -1,6 +1,7 @@
-import { CircleAlert, Search } from "lucide-react";
+import { Check, CircleAlert, Minus, Search } from "lucide-react";
 import {
   type InputHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   type Ref,
   type TextareaHTMLAttributes,
@@ -224,5 +225,41 @@ export function SearchTrigger({
       <span className="flex-1">{label ?? t("action.search")}</span>
       {shortcut && <Kbd>{shortcut}</Kbd>}
     </button>
+  );
+}
+
+export type CheckBoxProps = {
+  checked: boolean;
+  /** Only some of what the box stands for is chosen: a dash instead of the tick. */
+  mixed?: boolean;
+  /** The click is given too: a list reads its Shift key to tick a whole range. */
+  onCheckedChange: (checked: boolean, event: MouseEvent<HTMLInputElement>) => void;
+  /** What the box selects: there is no visible label. */
+  "aria-label": string;
+};
+
+/** A box to tick, engraved; lit in the accent once ticked. */
+export function CheckBox({ checked, mixed = false, onCheckedChange, ...rest }: CheckBoxProps) {
+  return (
+    <span className="check-box hit size-4 flex-none">
+      <input
+        type="checkbox"
+        checked={checked}
+        ref={(input) => {
+          if (input) input.indeterminate = mixed;
+        }}
+        // A click, not a change: it carries the Shift key.
+        onClick={(event) => onCheckedChange(!checked, event)}
+        readOnly
+        className="peer absolute -inset-1.5 z-10 m-0 cursor-pointer opacity-0 coarse:-inset-3.5"
+        {...rest}
+      />
+      <span
+        aria-hidden
+        className="well grid size-4 place-items-center rounded-chip text-transparent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:shadow-none peer-indeterminate:text-ink-2 [&>svg.lucide]:size-3 [&>svg.lucide]:stroke-[2.75]"
+      >
+        {mixed ? <Minus /> : <Check />}
+      </span>
+    </span>
   );
 }

@@ -41,6 +41,24 @@ export function Toolbar({ className, ...rest }: HTMLAttributes<HTMLDivElement>) 
   );
 }
 
+/**
+ * The bar of what is selected in a list: it stays at the bottom of the screen, beside the menu
+ * and above the tab bar on phones, and the messages stand above it. Put it outside the list.
+ */
+export function SelectionBar({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
+  return (
+    <div className="selection-bar pointer-events-none fixed right-0 bottom-5 left-(--side) z-30 flex justify-center px-3 phone:left-0 phone:bottom-[calc(84px+env(safe-area-inset-bottom))]">
+      <div
+        role="toolbar"
+        className="pointer-events-auto flex items-center gap-2 rounded-panel-sm bg-panel p-1.5 pl-3.5 shadow-float"
+        {...rest}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** What a list or a screen shows when it has nothing: a sentence, and what to do next. */
 export function Empty({
   title,

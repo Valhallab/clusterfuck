@@ -295,12 +295,25 @@ describe("the application in a browser", { skip }, () => {
     assert.ok(((await skip.boundingBox())?.y ?? -1) >= 0);
     const unseen: string[] = [];
     for (let stop = 0; stop < 200; stop++) {
-      const name = await page.evaluate(() => {
+      const name = await page.evaluate(async () => {
         const element = document.activeElement;
         if (!element || element === document.body) return "end";
-        const ring = (candidate: Element | null) =>
-          !!candidate && getComputedStyle(candidate).outlineStyle !== "none";
-        return ring(element) || ring(element.closest(".field-box")) ? "" : element.outerHTML;
+        // What the focus brings out (the box and the key of a row) fades in first.
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation instanceof CSSTransition)
+            .map((animation) => animation.finished.catch(() => undefined)),
+        );
+        const ring = (candidate: Element | null) => {
+          const style = candidate && getComputedStyle(candidate);
+          return !!style && style.outlineStyle !== "none" && style.opacity !== "0";
+        };
+        // A box around an input, a tick box or a row shows the ring of what is inside it.
+        const boxes = [".field-box", ".check-box", ".row-edit"];
+        return ring(element) || boxes.some((box) => ring(element.closest(box)))
+          ? ""
+          : element.outerHTML;
       });
       if (name === "end") break;
       if (name) unseen.push(name.slice(0, 120));

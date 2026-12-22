@@ -19,11 +19,11 @@ import {
   TextField,
 } from "@/ui/index.ts";
 import { CodeField } from "../code-field.tsx";
+import { useRemoval } from "../confirm-removal.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "../form.tsx";
 import { PasswordField, passwordProblem } from "../password-field.tsx";
 import { RecoveryCodes } from "../secret-text.tsx";
 import { type TotpSecret, TotpSetup } from "../totp-setup.tsx";
-import { useRemoval } from "./confirm-removal.tsx";
 import { accountQuery, refreshAccess, sessionsQuery } from "./queries.ts";
 
 const refreshAccount = () => refreshAccess(accountQuery);

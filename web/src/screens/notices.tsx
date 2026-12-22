@@ -11,7 +11,7 @@ export function Notices() {
   return (
     <div
       aria-live="polite"
-      className="fixed right-5 bottom-5 z-50 grid w-90 max-w-[calc(100vw-1.5rem)] gap-2 phone:right-3 phone:bottom-[calc(84px+env(safe-area-inset-bottom))]"
+      className="messages fixed right-5 bottom-5 z-50 grid w-90 max-w-[calc(100vw-1.5rem)] gap-2 phone:right-3 phone:bottom-[calc(84px+env(safe-area-inset-bottom))]"
     >
       {notices.map((notice) => (
         <div

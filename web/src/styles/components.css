@@ -254,6 +254,82 @@
       border-radius: var(--radius-key);
     }
   }
+  /*
+   * A box to tick: its display is here so that a list can hide it. The input inside it is not
+   * seen, so the box shows its focus ring.
+   */
+  .check-box {
+    display: inline-grid;
+    &:has(:focus-visible) {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+      border-radius: var(--radius-chip);
+    }
+  }
+
+  /*
+   * A row with a box to tick and a key: the link is only its middle, so the row itself takes
+   * the hover tint and the focus ring. The box and the key show when the row is pointed at, has
+   * the focus, has its menu open, or when a box of the list is ticked; always on a touch
+   * screen, where the boxes wait for a first ticked one instead.
+   */
+  .row-edit {
+    position: relative;
+    &:is(.row) {
+      @media (hover: hover) {
+        &:hover {
+          background: var(--row-hover);
+        }
+      }
+      &[data-state="open"],
+      &:has([aria-expanded="true"]),
+      &:has(> .check-box :checked) {
+        background: var(--row-hover);
+      }
+      &:has(> a:focus-visible) {
+        outline: 2px solid var(--ink);
+        outline-offset: -2px;
+        border-radius: var(--radius-key);
+      }
+    }
+    & > .check-box:not(:has(:checked, :indeterminate)),
+    & > button:not([aria-expanded="true"]) {
+      transition: opacity 0.12s ease;
+      @media (pointer: fine) {
+        opacity: 0;
+      }
+    }
+    &:is(:hover, :focus-within, [data-state="open"]) > :is(.check-box, button) {
+      opacity: 1;
+    }
+    @media (pointer: coarse) {
+      & > .check-box {
+        display: none;
+      }
+    }
+  }
+  :has(> .row-edit > .check-box :checked) > .row-edit > .check-box {
+    display: inline-grid;
+    opacity: 1;
+  }
+  /* The bar of a selection takes the bottom of the screen: the messages stand above it. */
+  :root:has(.selection-bar) .messages {
+    translate: 0 -3.25rem;
+  }
+
+  /* On a phone there is no room beside a menu: a second list covers it, from its entry down. */
+  @media (max-width: 860px) {
+    .menu-sub {
+      --entry: var(--radix-dropdown-menu-trigger-width, var(--radix-context-menu-trigger-width));
+      max-width: calc(100vw - 1rem);
+      &[data-side="right"] {
+        translate: calc(-1 * (var(--entry) + 0.625rem));
+      }
+      &[data-side="left"] {
+        translate: calc(100% + 0.125rem);
+      }
+    }
+  }
   .fold[open] .fold-chevron {
     rotate: 180deg;
   }

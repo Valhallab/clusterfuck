@@ -1,3 +1,6 @@
+import type { T } from "./errors.ts";
+import { notify } from "./notices.ts";
+
 /** Copies a text; false when the browser refuses (the text is then selected by hand). */
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -6,6 +9,15 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Copies the address of a page of the application, and says whether it is done. */
+export async function copyLink(t: T, path: string): Promise<void> {
+  notify(
+    (await copyText(window.location.origin + path))
+      ? { tone: "done", text: t("copy.link") }
+      : { tone: "problem", text: t("copy.refused") },
+  );
 }
 
 /** Saves a text as a file, without any request. */
