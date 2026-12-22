@@ -131,6 +131,7 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
+  --color-row-hover: var(--row-hover);
   --color-dot-off: var(--dot-off);
   --color-dot-on: var(--dot-on);
   --color-accent: var(--accent);

@@ -23,6 +23,10 @@ export type DialogProps = {
   title: ReactNode;
   /** One or two sentences under the title. */
   description?: ReactNode;
+  /** Stays in place above what scrolls: the field of a search. */
+  head?: ReactNode;
+  /** Keeps its height (24 rem, less on a small screen) whatever is in it: results come and go. */
+  steady?: boolean;
   children?: ReactNode;
   /** Keys at the bottom, the main action last. */
   footer?: ReactNode;
@@ -42,6 +46,8 @@ export function Dialog({
   onOpenChange,
   title,
   description,
+  head,
+  steady,
   children,
   footer,
   size = "sm",
@@ -132,8 +138,16 @@ export function Dialog({
             <X aria-hidden />
           </Key>
         </header>
+        {head && <div className="mb-2">{head}</div>}
         {children && (
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
+          // Positioned: a text for screen readers only is absolute, and would otherwise stand
+          // outside what scrolls here and make the window itself scroll.
+          <div
+            className={cx(
+              "relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1",
+              steady && "basis-96",
+            )}
+          >
             <Host value={dialog}>{children}</Host>
           </div>
         )}

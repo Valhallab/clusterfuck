@@ -136,8 +136,39 @@ describe("the screens of a signed-in person", { skip }, () => {
     await page.getByRole("link", { name: "Draw the icon" }).waitFor();
 
     await page.keyboard.press("Control+k");
-    await page.getByRole("dialog", { name: "Search" }).waitFor();
+    const search = page.getByRole("dialog", { name: "Search" });
+    await search.waitFor();
+    // More results than a low window shows: the results scroll, and nothing else. The window
+    // itself does not, and the field stays in sight when the keyboard goes to the last result.
+    await page.setViewportSize({ width: 1280, height: 320 });
+    await page.keyboard.type("t");
+    await page.getByRole("option").nth(3).waitFor();
+    await page.keyboard.press("ArrowUp");
+    const seen = await search.evaluate((dialog) => {
+      const field = dialog.querySelector("input")?.getBoundingClientRect();
+      const chosen = dialog.querySelector('[aria-selected="true"]');
+      const box = chosen?.getBoundingClientRect();
+      return {
+        window: dialog.scrollHeight - dialog.clientHeight,
+        scrolled: [...dialog.querySelectorAll("*")].filter((part) => part.scrollTop > 0).length,
+        field: field ? field.top >= 0 && field.bottom <= innerHeight : false,
+        chosen: field && box ? box.top >= field.bottom && box.bottom <= innerHeight : false,
+        // The chosen result is the last one, and it shows: a background of its own.
+        last: chosen?.nextElementSibling === null,
+        shown: chosen ? getComputedStyle(chosen).backgroundColor : "",
+      };
+    });
+    assert.deepEqual(
+      { ...seen, shown: seen.shown !== "rgba(0, 0, 0, 0)" },
+      { window: 0, scrolled: 1, field: true, chosen: true, last: true, shown: true },
+    );
+    // The letter typed is marked in each title.
+    assert.equal((await search.locator("mark").first().textContent())?.toLowerCase(), "t");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press("Control+a");
     await page.keyboard.type("draw icon");
+    // (Enter waits for the results of what is typed: the ones of "t" are still there for a moment.)
+    await page.waitForFunction(() => document.querySelectorAll('[role="option"]').length === 1);
     await page.getByRole("option", { name: /LAB-2/ }).waitFor();
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: "Draw the icon" }).waitFor();
