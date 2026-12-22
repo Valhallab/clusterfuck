@@ -5,6 +5,7 @@ import { base32Decode, currentCode } from "../../server/src/auth/testkit.ts";
 import {
   type App,
   createOwner,
+  drawsGlass,
   OWNER,
   type Owner,
   open,
@@ -14,6 +15,9 @@ import {
   spill,
   startApp,
   type Watched,
+  watchWave,
+  waveGone,
+  waveSeen,
 } from "./support.ts";
 
 /** A simulated device that says yes to every passkey request. */
@@ -52,10 +56,8 @@ describe("access: first access with a passkey", { skip }, () => {
     // Every wrong field says what is wrong, before anything is sent.
     await page.getByRole("button", { name: "Continue" }).click();
     assert.equal(await page.getByRole("alert").count(), 3);
-    assert.equal(
-      await page.evaluate(() => (document.activeElement as HTMLInputElement).name),
-      "email",
-    );
+    // (The focus moves on the next frame, once the messages are there to be read out.)
+    await page.waitForFunction(() => document.activeElement?.getAttribute("name") === "email");
     await page.getByLabel("Email address").fill(OWNER.email);
     await page.getByLabel("Your name").fill(OWNER.name);
     await page.getByLabel("Password", { exact: true }).fill("short");
@@ -69,6 +71,8 @@ describe("access: first access with a passkey", { skip }, () => {
     await page.getByRole("button", { name: "Create a passkey" }).click();
     await page.getByRole("heading", { name: "Keep your recovery codes" }).waitFor();
     assert.equal(await page.getByRole("listitem").count(), 10);
+    // The wave that leaves this screen pictures the page: the codes are not in that picture.
+    assert.equal(await page.locator("[data-glass-skip] > li").count(), 10);
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download" }).click();
     assert.equal((await download).suggestedFilename(), "clusterfuck-recovery-codes.txt");
@@ -94,6 +98,29 @@ describe("access: first access with a passkey", { skip }, () => {
     await secondStep();
     await page.getByRole("button", { name: "Use a passkey" }).click();
     await page.getByRole("heading", { name: "Settings" }).waitFor();
+    await waveGone(page);
+
+    // An address that leads nowhere keeps no one out: the application opens on it.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    await page.goto(`${app.origin}/sign-in?next=/constructor`);
+    await page.getByRole("button", { name: "Use a passkey" }).click();
+    await page.getByRole("heading", { name: "Page not found" }).waitFor();
+    await page.goto(`${app.origin}/settings`);
+
+    // Nor does a wave that starts and never turns the page: the page turns without it.
+    await page.evaluate(() => {
+      const never = new Promise<never>(() => {});
+      const stuck = { ready: never, finished: never, updateCallbackDone: never };
+      document.startViewTransition = () => {
+        document.documentElement.setAttribute("data-stuck", "");
+        return { ...stuck, skipTransition() {} } as unknown as ViewTransition;
+      };
+    });
+    await secondStep();
+    await page.getByRole("button", { name: "Use a passkey" }).click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    assert.equal(await page.locator("html[data-stuck]").count(), (await drawsGlass(page)) ? 1 : 0);
 
     // A passkey request that never ends does not hold the recovery code back.
     await secondStep();
@@ -180,6 +207,7 @@ describe("access: password and code", { skip }, () => {
     // Nothing of the application was read or shown before knowing.
     assert.equal(requests.filter((url) => url.includes("/api/v1/")).length, 0);
     assert.match(page.url(), /\/sign-in\?next=%2Ftickets%3Fstate%3Dall%26sort%3Dnumber$/);
+    await watchWave(page);
 
     await page.getByLabel("Email address").fill(OWNER.email);
     await page.getByLabel("Password", { exact: true }).fill("not the password");
@@ -192,6 +220,8 @@ describe("access: password and code", { skip }, () => {
 
     await page.getByRole("heading", { name: "Second step" }).waitFor();
     assert.equal(await page.locator(".gate-dots[data-kept]").count(), 1);
+    // A refusal and the next step of the same screen stay still: no wave yet.
+    assert.equal(await waveSeen(page), false);
     await page.getByLabel("6-digit code").fill("000000");
     await page.getByLabel("6-digit code").press("Enter");
     await page.getByText(/This code is wrong/).waitFor();
@@ -200,6 +230,9 @@ describe("access: password and code", { skip }, () => {
     await page.getByLabel("6-digit code").press("Enter");
     await page.getByRole("heading", { name: "Create your first space" }).waitFor();
     assert.match(page.url(), /\/tickets\?state=all&sort=number$/);
+    // A wave turned the page, and leaves nothing on it.
+    assert.equal(await waveSeen(page), await drawsGlass(page));
+    await waveGone(page);
     assert.deepEqual(await unexpected(watched), []);
     await watched.close();
   });

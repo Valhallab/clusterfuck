@@ -4,6 +4,7 @@ import { seed } from "./seed.ts";
 import {
   type App,
   createOwner,
+  drawsGlass,
   type Owner,
   open,
   PHONE,
@@ -11,6 +12,8 @@ import {
   smallTargets,
   spill,
   startApp,
+  watchWave,
+  waveSeen,
 } from "./support.ts";
 
 describe("the screens of a signed-in person", { skip }, () => {
@@ -131,9 +134,34 @@ describe("the screens of a signed-in person", { skip }, () => {
     // A menu inside the window works with the mouse and the keyboard.
     await dialog.getByRole("button", { name: "Status" }).click();
     await page.getByRole("menuitemradio", { name: "To do" }).click();
+    await watchWave(page);
+    const glass = await drawsGlass(page);
+    // Where a ticket of the list is, behind the window.
+    const row = await page.locator("a[data-ticket]").first().boundingBox();
+    assert.ok(row);
+    const at = { x: row.x + row.width / 2, y: row.y + row.height / 2 };
     await dialog.getByRole("button", { name: "Create the ticket" }).click();
+    if (glass) {
+      // A press while the page turns falls on a picture of the old page (the root element takes
+      // it). It is not meant for what the new page has there: it goes nowhere, and the page is
+      // not left for the ticket under the pointer.
+      await page.waitForFunction(
+        ({ x, y }) => document.elementFromPoint(x, y) === document.documentElement,
+        at,
+        { polling: 20 },
+      );
+      // (Held as a finger holds it: the wave has ended by the time the press does.)
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      assert.match(page.url(), /\/tickets\?space=LAB$/);
+    }
     await page.getByText("LAB-2 created").waitFor();
     await page.getByRole("link", { name: "Draw the icon" }).waitFor();
+    // A wave turned the page, and the next key is not kept waiting for it to end.
+    assert.equal(await waveSeen(page), glass);
 
     await page.keyboard.press("Control+k");
     const search = page.getByRole("dialog", { name: "Search" });
@@ -433,7 +461,8 @@ describe("the screens of a signed-in person", { skip }, () => {
   });
 
   test("an unknown ticket or address says so", async () => {
-    for (const path of ["/tickets/NV-999", "/projects/P-NV-99", "/nowhere"]) {
+    // (`/constructor`: a word every object knows is an address like any other.)
+    for (const path of ["/tickets/NV-999", "/projects/P-NV-99", "/nowhere", "/constructor"]) {
       const { page, close } = await open(app, path, owner.signedIn);
       await page.getByRole("heading", { name: "Page not found" }).waitFor();
       await close();

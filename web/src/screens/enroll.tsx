@@ -10,7 +10,8 @@ import { errorText } from "@/lib/errors.ts";
 import { enter } from "@/lib/session.ts";
 import { fullMoment } from "@/lib/time.ts";
 import { createPasskey, passkeysSupported } from "@/lib/webauthn.ts";
-import { Divider, Gate, GateDots, Key, MainActionKey, TextField } from "@/ui/index.ts";
+import { readAhead } from "@/routes.tsx";
+import { Divider, Gate, GateDots, Key, MainActionKey, TextField, usePageTurn } from "@/ui/index.ts";
 import { CodeField } from "./code-field.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { useTitle } from "./parts.tsx";
@@ -229,6 +230,7 @@ function Enrollment({ token }: { token: string }) {
   const [step, setStep] = useState<{ started: Started; password: string } | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
   const [tries, setTries] = useState(0);
+  const turnPage = usePageTurn();
   useTitle(t("enroll.title"));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` asks for another read
@@ -250,10 +252,16 @@ function Enrollment({ token }: { token: string }) {
         <RecoveryCodes codes={finished.recoveryCodes} />
         <MainActionKey
           className="mt-5 w-full"
-          onAction={() => {
-            enter(finished);
-            void navigate("/", { replace: true });
-          }}
+          onAction={(key) =>
+            turnPage(
+              key,
+              () => {
+                enter(finished);
+                void navigate("/", { replace: true });
+              },
+              () => readAhead("/"),
+            )
+          }
         >
           {t("recovery.saved")}
         </MainActionKey>

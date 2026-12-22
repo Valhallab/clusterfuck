@@ -32,7 +32,11 @@ export function RecoveryCodes({ codes }: { codes: readonly string[] }) {
   const text = codes.join("\n");
   return (
     <>
-      <ul className="well grid grid-cols-[repeat(auto-fit,minmax(20ch,1fr))] gap-x-4 gap-y-1.5 rounded-card p-3.5 font-mono text-ink select-all">
+      <ul
+        // Left out of the pictures the glass takes of the page: a secret is not copied anywhere.
+        data-glass-skip=""
+        className="well grid grid-cols-[repeat(auto-fit,minmax(20ch,1fr))] gap-x-4 gap-y-1.5 rounded-card p-3.5 font-mono text-ink select-all"
+      >
         {codes.map((code) => (
           <li key={code} className="whitespace-nowrap">
             {code}

@@ -14,8 +14,8 @@ import { type KeySize, keyClass } from "./key.tsx";
 export type ActionState = "idle" | "pending" | "success" | "error";
 
 export type ActionKeyProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "type"> & {
-  /** Runs on press. Return the promise: the key stays busy until it settles. */
-  onAction: () => unknown;
+  /** Runs on press, with the key itself. Return the promise: the key stays busy until it settles. */
+  onAction: (key: HTMLButtonElement) => unknown;
   /** Called when `onAction` throws or rejects; the key shows `errorLabel`. */
   onActionError?: (error: unknown) => void;
   /** Label while the action runs (default: the idle label). */
@@ -76,12 +76,12 @@ export function ActionKey({
     return () => clearTimeout(timer);
   }, [state, resetAfter]);
 
-  async function press() {
+  async function press(key: HTMLButtonElement) {
     if (state === "pending") return;
     const mine = ++run.current;
     setState("pending");
     try {
-      await onAction();
+      await onAction(key);
       if (mine === run.current) setState("success");
     } catch (error) {
       if (mine !== run.current) return;
@@ -129,7 +129,7 @@ export function ActionKey({
       aria-busy={state === "pending" || undefined}
       aria-disabled={state === "pending" || undefined}
       className={cx(keyClass("primary", size), "isolate", className)}
-      onClick={press}
+      onClick={(event) => press(event.currentTarget)}
       onPointerDown={placeSheen}
       {...rest}
     >

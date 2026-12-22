@@ -23,7 +23,8 @@ export function PasskeyKey<Result>({
   options: string;
   /** Path that takes the signed answer. */
   path: string;
-  onSigned: (result: Result) => void;
+  /** Called with the answer, and with the key itself (for a page turn). The key stays busy until it settles. */
+  onSigned: (result: Result, key: HTMLButtonElement) => unknown;
   onError: (error: unknown) => void;
 }) {
   const t = useT();
@@ -33,10 +34,10 @@ export function PasskeyKey<Result>({
       size="lg"
       className="w-full"
       disabled={busy}
-      onClick={async () => {
+      onClick={async ({ currentTarget: key }) => {
         setBusy(true);
         try {
-          onSigned(await passkeyAnswer<Result>(options, path));
+          await onSigned(await passkeyAnswer<Result>(options, path), key);
         } catch (error) {
           onError(error);
         } finally {

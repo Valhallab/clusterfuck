@@ -11,8 +11,9 @@ import { queryClient } from "@/lib/query.ts";
 import { enter, forgetData, sessionQuery, useSession } from "@/lib/session.ts";
 import { safeNext } from "@/lib/url.ts";
 import { passkeysSupported } from "@/lib/webauthn.ts";
+import { readAhead } from "@/routes.tsx";
 import { PATHS } from "@/shell/nav.ts";
-import { Divider, Gate, GateDots, Key, MainActionKey, TextField } from "@/ui/index.ts";
+import { Divider, Gate, GateDots, Key, MainActionKey, TextField, usePageTurn } from "@/ui/index.ts";
 import { CodeField } from "./code-field.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { Notices } from "./notices.tsx";
@@ -20,23 +21,44 @@ import { SessionProblem, useTitle } from "./parts.tsx";
 import { PasskeyKey, passkeyAnswer } from "./passkey-key.tsx";
 import { PasswordField } from "./password-field.tsx";
 
-const proceed = (session: SessionState) =>
-  session.state === "signed_in"
-    ? enter(session)
-    : queryClient.setQueryData(sessionQuery.queryKey, session);
+/** The first step of two, or back to the start: the same screen, no page turn. */
+const step = (session: SessionState) => queryClient.setQueryData(sessionQuery.queryKey, session);
 
 /** Signs in with a passkey alone, or as the second step after the password. */
 const PASSKEY = { options: "/auth/passkey/options", path: "/auth/passkey/login" } as const;
 
-const PasskeySignIn = ({ onError }: { onError: (error: unknown) => void }) => (
-  <PasskeyKey<SignedIn> {...PASSKEY} onSigned={enter} onError={onError} />
-);
+/**
+ * Opens the application behind the wave that leaves the key, once what its first page shows has
+ * been read.
+ */
+function useEntry() {
+  const turnPage = usePageTurn();
+  const [params] = useSearchParams();
+  return (key: HTMLButtonElement, session: SignedIn) =>
+    turnPage(
+      key,
+      () => enter(session),
+      () => readAhead(safeNext(params.get("next"))),
+    );
+}
+
+function PasskeySignIn({ onError }: { onError: (error: unknown) => void }) {
+  const open = useEntry();
+  return (
+    <PasskeyKey<SignedIn>
+      {...PASSKEY}
+      onSigned={(session, key) => open(key, session)}
+      onError={onError}
+    />
+  );
+}
 
 function PasswordStep({ expired }: { expired: boolean }) {
   const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { problems, show, check, run } = useProblems<"email" | "password">();
+  const open = useEntry();
   return (
     <Gate title={t("signIn.title")} subtitle={t("signIn.subtitle")}>
       <Form>
@@ -64,12 +86,16 @@ function PasswordStep({ expired }: { expired: boolean }) {
         <MainActionKey
           {...MAIN}
           className="mt-1 w-full"
-          onAction={async () => {
+          onAction={async (key) => {
             check({
               email: !email.trim() && "form.email.missing",
               password: !password && "form.password.missing",
             });
-            proceed(await run(() => api.post<SessionState>("/auth/login", { email, password })));
+            const session = await run(() =>
+              api.post<SessionState>("/auth/login", { email, password }),
+            );
+            if (session.state === "signed_in") await open(key, session);
+            else step(session);
           }}
         >
           {t("action.continue")}
@@ -108,6 +134,7 @@ function SecondStep({
   const isExpired = (error: unknown) => error instanceof ApiError && error.code === "unauthorized";
   const passkeyFailed = (error: unknown) =>
     isExpired(error) ? onExpired() : show({ form: errorText(t, error) });
+  const open = useEntry();
   return (
     <Gate title={t("signIn.second.title")} subtitle={t("signIn.second.subtitle")}>
       <Form>
@@ -137,7 +164,7 @@ function SecondStep({
             key="code"
             {...MAIN}
             className="mt-1 w-full"
-            onAction={async () => {
+            onAction={async (key) => {
               check({ code: !code.trim() && "form.code.missing" });
               const session = await run(() =>
                 api.post<SignedIn & { recoveryCodesLeft?: number }>(
@@ -148,7 +175,7 @@ function SecondStep({
                 if (isExpired(error)) onExpired();
                 throw error;
               });
-              enter(session);
+              await open(key, session);
               if (session.recoveryCodesLeft !== undefined)
                 notify({
                   tone: "done",
@@ -163,9 +190,9 @@ function SecondStep({
           <MainActionKey
             key="passkey"
             className="w-full"
-            onAction={async () => {
+            onAction={async (key) => {
               try {
-                enter(await passkeyAnswer<SignedIn>(PASSKEY.options, PASSKEY.path));
+                await open(key, await passkeyAnswer<SignedIn>(PASSKEY.options, PASSKEY.path));
               } catch (error) {
                 passkeyFailed(error);
                 throw error;
@@ -206,7 +233,7 @@ function SecondStep({
             void api
               .post("/auth/logout")
               .catch(() => {})
-              .then(() => proceed({ state: "signed_out" }))
+              .then(() => step({ state: "signed_out" }))
           }
         >
           <ArrowLeft aria-hidden />
@@ -240,7 +267,7 @@ export default function SignIn() {
           methods={session.data.methods}
           onExpired={() => {
             setExpired(true);
-            proceed({ state: "signed_out" });
+            step({ state: "signed_out" });
           }}
         />
       ) : (

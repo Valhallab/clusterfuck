@@ -5,6 +5,7 @@ import {
   type App,
   chromiumPath,
   createOwner,
+  drawsGlass,
   type Owner,
   open,
   PHONE,
@@ -329,11 +330,8 @@ describe("the application in a browser", { skip }, () => {
     await calm.close();
 
     const { page, requests, problems, close } = await open(app, "/demo");
-    const drawsGlass = await page.evaluate(
-      () => document.createElement("canvas").getContext("webgl2") !== null,
-    );
     const key = page.getByRole("button", { name: "Create the ticket" });
-    if (drawsGlass) {
+    if (await drawsGlass(page)) {
       await key.locator("canvas").first().waitFor({ state: "attached" });
       assert.ok(requests.some((url) => /glass-key.*\.js$/.test(url)));
       assert.ok(requests.some((url) => /glass-key.*\.css$/.test(url)));

@@ -158,6 +158,32 @@ export async function open(
 
 export const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
+/** Whether this browser draws the glass and the wave that turns the page. */
+export const drawsGlass = (page: Page) =>
+  page.evaluate(() => document.createElement("canvas").getContext("webgl2") !== null);
+
+/** From now on, notes whether a wave turns the page (`html[data-sweep]`): read with `waveSeen`. */
+export const watchWave = (page: Page) =>
+  page.evaluate(() => {
+    const seen = { wave: false };
+    Object.assign(window, { __seen: seen });
+    new MutationObserver(() => {
+      seen.wave = true;
+    }).observe(document.documentElement, { attributeFilter: ["data-sweep"] });
+  });
+
+export const waveSeen = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __seen: { wave: boolean } }).__seen.wave);
+
+/** What a wave must not leave on the page once it has gone. */
+export const waveGone = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document.querySelector(
+        "html[data-sweep], canvas[data-sweep-band], [inert], [data-sweep-kept], [data-sweep-unnamed]",
+      ) === null,
+  );
+
 /** How far the page can scroll sideways, in pixels: it never should. */
 export const spill = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

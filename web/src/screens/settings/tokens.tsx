@@ -35,7 +35,11 @@ function Once({ label, text }: { label: string; text: string }) {
         <span className="flex-1 font-medium">{label}</span>
         <CopyKey text={text} />
       </div>
-      <pre className="well overflow-x-auto rounded-card p-3 font-mono text-mono break-all whitespace-pre-wrap text-ink select-all">
+      <pre
+        // Left out of the pictures the glass takes of the page: a secret is not copied anywhere.
+        data-glass-skip=""
+        className="well overflow-x-auto rounded-card p-3 font-mono text-mono break-all whitespace-pre-wrap text-ink select-all"
+      >
         {text}
       </pre>
     </div>

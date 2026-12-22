@@ -476,14 +476,8 @@ function bandOf(): Band | null {
   return band
 }
 
-/** The sweep's own CSS, added to the page once. */
-function bringCss() {
-  if (document.querySelector('style[data-sweep-css]')) return
-  const css = document.createElement('style')
-  css.setAttribute('data-sweep-css', '')
-  css.textContent = SWEEP_CSS
-  document.head.appendChild(css)
-}
+/** The sweep's own CSS. (Changed here: it is served as `../page-wave.css`, not added by this script. See README.md.) */
+function bringCss() {}
 
 /**
  * The page's own view transition names, held off while a sweep turns it, so that the page is one
@@ -591,11 +585,10 @@ function waveOf(): Wave | null {
   bringCss()
   // Where the old page is cut, written every frame: the old page's picture, and the lean's, which is a picture of it too.
   try {
-    const css = document.createElement('style')
-    css.setAttribute('data-sweep-cut', '')
-    document.head.appendChild(css)
-    const sheet = css.sheet
-    if (sheet) {
+    // (Changed here: a style sheet made by the script itself, not a style element. See README.md.)
+    const sheet = new CSSStyleSheet()
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    {
       sheet.insertRule('html[data-sweep]::view-transition-old(root) {}', 0)
       sheet.insertRule('html[data-sweep]::view-transition-new(sweep-lean) {}', 1)
       made.cut = [sheet.cssRules[0] as CSSStyleRule, sheet.cssRules[1] as CSSStyleRule]

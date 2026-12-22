@@ -92,7 +92,9 @@ export function Gate({
  */
 export function GateDots() {
   return (
-    <div aria-hidden className="gate-dots">
+    // Left out of the pictures the glass takes of the page (`data-glass-skip`): they would lay it
+    // over the panel, without the sheet that covers its lights.
+    <div aria-hidden data-glass-skip="" className="gate-dots">
       <i />
       <i />
       <i />

@@ -10,7 +10,15 @@ import { useDraft } from "@/lib/drafts.ts";
 import { notify } from "@/lib/notices.ts";
 import { labelsQuery, projectsQuery, refreshLists, spacesQuery } from "@/lib/query.ts";
 import { PATHS, ticketPath } from "@/shell/nav.ts";
-import { Dialog, Key, MainActionKey, SelectMenu, TextArea, TextField } from "@/ui/index.ts";
+import {
+  Dialog,
+  Key,
+  MainActionKey,
+  SelectMenu,
+  TextArea,
+  TextField,
+  usePageTurn,
+} from "@/ui/index.ts";
 import type { NewTicketDefaults } from "./actions.ts";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { LabelMenu, PriorityMenu, ProjectMenu, StateMenu } from "./ticket-fields.tsx";
@@ -48,6 +56,7 @@ export default function NewTicket({
   const [chosen, setChosen] = useState(defaults.space ?? lastSpace);
   const [project, setProject] = useState<string | null>(defaults.project ?? null);
   const { problems, check, run } = useProblems<"title">();
+  const turnPage = usePageTurn();
 
   const within = projects.find((item) => item.key === project);
   // The project decides when no space was chosen, or when it does not cover the chosen one.
@@ -90,7 +99,7 @@ export default function NewTicket({
       footer={
         <MainActionKey
           {...MAIN}
-          onAction={async () => {
+          onAction={async (key) => {
             check({ title: !draft.title.trim() && "form.title.missing" });
             const ticket = await run(() =>
               api.post<TicketDetail>(apiPath("/tickets"), {
@@ -101,14 +110,16 @@ export default function NewTicket({
               }),
             );
             lastSpace = ticket.space;
-            clear();
-            refreshLists();
-            notify({
-              tone: "done",
-              text: t("ticket.created", { ticket: ticket.key }),
-              link: { to: ticketPath(ticket.key), label: t("action.open") },
+            await turnPage(key, () => {
+              clear();
+              refreshLists();
+              notify({
+                tone: "done",
+                text: t("ticket.created", { ticket: ticket.key }),
+                link: { to: ticketPath(ticket.key), label: t("action.open") },
+              });
+              onClose();
             });
-            onClose();
           }}
         >
           {t("ticket.create")}

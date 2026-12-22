@@ -16,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { PRIORITIES, TICKET_STATES, type TicketState } from "#shared/common.ts";
 import { useT } from "@/i18n/index.ts";
 import { AppShell } from "@/shell/app-shell.tsx";
@@ -88,6 +88,7 @@ import {
   TokenRow,
   Toolbar,
   Tooltip,
+  usePageTurn,
 } from "@/ui/index.ts";
 import {
   BRANCH,
@@ -889,10 +890,16 @@ export default function Demo() {
   );
 }
 
-/** The sign-in screen, built from the same components (the real one is a screen of its own). */
+/**
+ * The sign-in screen, built from the same components (the real one is a screen of its own). Its
+ * main key turns the page to the demonstration, behind the wave.
+ */
 export function DemoSignIn() {
   useAppearanceFromAddress();
   const d = useDemoT();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const turnPage = usePageTurn();
   return (
     <>
       <GateDots />
@@ -913,7 +920,13 @@ export function DemoSignIn() {
           className="mt-1.5 w-full"
           pendingLabel={d("signingIn")}
           successLabel={d("signedIn")}
-          onAction={() => wait(900)}
+          onAction={async (key) => {
+            await wait(900);
+            await turnPage(
+              key,
+              () => void navigate({ pathname: PATHS.demo, search: params.toString() }),
+            );
+          }}
         >
           {d("continue")}
         </MainActionKey>

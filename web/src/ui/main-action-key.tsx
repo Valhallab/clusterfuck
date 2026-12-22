@@ -1,20 +1,9 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { ActionKey, type ActionKeyProps } from "./action-key.tsx";
+import { drawsGlass } from "./draws-glass.ts";
 
 export type MainActionKeyProps = Omit<ActionKeyProps, "size" | "icon" | "onStateChange" | "ref">;
 type GlassKey = ComponentType<MainActionKeyProps>;
-
-let webgl2: boolean | undefined;
-function drawsGlass(): boolean {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  if (webgl2 === undefined) {
-    const context = document.createElement("canvas").getContext("webgl2");
-    webgl2 = context !== null;
-    // Give the probe's context back at once: browsers allow only a few.
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
-  }
-  return webgl2;
-}
 
 /**
  * The one main action of a screen (create, publish, sign in): an `ActionKey` drawn as liquid

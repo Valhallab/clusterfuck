@@ -6,7 +6,7 @@ import { useT } from "@/i18n/index.ts";
 import { useReport } from "@/lib/changes.ts";
 import { countTickets, ticketsPath } from "@/lib/filters.ts";
 import { onPreferencesError } from "@/lib/preferences.ts";
-import { overviewQuery, spacesQuery } from "@/lib/query.ts";
+import { overviewQuery, queryClient, spacesQuery } from "@/lib/query.ts";
 import { cancelIdentityRequest, useIdentityRequest } from "@/lib/reauth.ts";
 import { useSession } from "@/lib/session.ts";
 import { searchKeys, useShortcuts } from "@/lib/shortcuts.ts";
@@ -44,6 +44,10 @@ export function SignedInOnly({ onReady }: { onReady: () => void }) {
   }
   return <Frame account={session.data.account} onReady={onReady} />;
 }
+
+/** Reads what the frame shows around every screen, ahead of it. */
+export const readFrame = (): Promise<unknown> =>
+  Promise.all([queryClient.prefetchQuery(overviewQuery), queryClient.prefetchQuery(spacesQuery)]);
 
 /** The application around the screens: sidebar, search, new ticket, messages. */
 function Frame({ account, onReady }: { account: SignedIn["account"]; onReady: () => void }) {
