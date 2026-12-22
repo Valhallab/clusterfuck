@@ -80,12 +80,7 @@ export function FirstSpace() {
         <p className="mt-1 mb-4 text-ink-3">{t("space.first.text")}</p>
         <Form>
           {fields}
-          <MainActionKey
-            {...MAIN}
-            onAction={async () => {
-              await create();
-            }}
-          >
+          <MainActionKey {...MAIN} onAction={create}>
             {t("space.create")}
           </MainActionKey>
         </Form>

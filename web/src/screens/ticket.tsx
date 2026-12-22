@@ -1,18 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import {
-  Archive,
-  ArchiveRestore,
-  Bot,
-  CornerDownRight,
-  Ellipsis,
-  Link as LinkIcon,
-  Paperclip,
-  Pencil,
-  Plus,
-  Trash2,
-  Workflow,
-} from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Bot, CornerDownRight, Paperclip, Pencil, Plus, Trash2, Workflow } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Comment } from "#shared/comments.ts";
 import type { TicketRef } from "#shared/common.ts";
@@ -20,10 +8,7 @@ import type { TicketDetail, TicketLink } from "#shared/tickets.ts";
 import { useT } from "@/i18n/index.ts";
 import { api, apiPath } from "@/lib/api.ts";
 import { type TicketChange, useReport, useTicketChange } from "@/lib/changes.ts";
-import { copyLink } from "@/lib/clipboard.ts";
 import { MAX } from "@/lib/constants.ts";
-import { useDraft } from "@/lib/drafts.ts";
-import { Canceled } from "@/lib/errors.ts";
 import { ticketsPath } from "@/lib/filters.ts";
 import {
   activityQuery,
@@ -46,15 +31,10 @@ import {
   Chip,
   Crumbs,
   DateInput,
-  DocTitle,
   Fold,
   Grid,
   Key,
-  Menu,
-  MenuContent,
   MenuItem,
-  MenuSeparator,
-  MenuTrigger,
   NeedList,
   Panel,
   Prop,
@@ -66,13 +46,13 @@ import {
   RowTitle,
   SelectMenu,
   StateGlyph,
-  TextField,
 } from "@/ui/index.ts";
 import { useFrame } from "./actions.ts";
 import { CommentBox, CommentEntry, withComment } from "./comments.tsx";
-import { Markdown, Mono, MoreKey, nameOf, rich, Unread, useTitle, When } from "./parts.tsx";
+import { Markdown, Mono, MoreKey, nameOf, Unread, useTitle, When } from "./parts.tsx";
 import { RequestCard } from "./request-card.tsx";
 import { sentence } from "./sentences.tsx";
+import { SheetHead } from "./sheet-head.tsx";
 import { saveTexts, TextEditor } from "./text-editor.tsx";
 import { AttachmentWindow, LinksWindow } from "./ticket-dialogs.tsx";
 import { LabelMenu, PriorityMenu, ProjectMenu, StateMenu } from "./ticket-fields.tsx";
@@ -91,55 +71,25 @@ async function save(
   refreshLists();
 }
 
-/** The title and the description, read or being written. */
-function Document({
-  ticket,
-  editing,
-  onClose,
-}: {
-  ticket: TicketDetail;
-  editing: boolean;
-  onClose: () => void;
-}) {
+/** The title and the description, being written. */
+function Texts({ ticket, onClose }: { ticket: TicketDetail; onClose: () => void }) {
   const t = useT();
   // What the person started from, even when the ticket is read again meanwhile.
-  const opened = useRef(ticket);
-  useEffect(() => {
-    if (!editing) opened.current = ticket;
-  }, [editing, ticket]);
-  const [title, setTitle, clear] = useDraft(`title ${ticket.key}`, ticket.title);
-  const [missing, setMissing] = useState(false);
-  if (!editing)
-    return ticket.description.trim() ? (
-      <Markdown text={ticket.description} />
-    ) : (
-      <p className="text-ink-3">{t("ticket.noDescription")}</p>
-    );
+  const [opened] = useState(ticket);
   return (
     <TextEditor
-      draft={`description ${ticket.key}`}
+      draft={`ticket ${opened.key}`}
       label={t("field.description")}
-      value={ticket.description}
-      onClose={() => {
-        clear();
-        onClose();
+      value={opened.description}
+      heading={{
+        label: t("field.title"),
+        value: opened.title,
+        maxLength: MAX.title,
+        missing: "form.title.missing",
       }}
-      onSave={async (description, overwrite) => {
-        setMissing(!title.trim());
-        if (!title.trim()) throw new Canceled();
-        await save(opened.current, { title: title.trim(), description }, overwrite);
-      }}
-    >
-      <h1 className="sr-only">{ticket.title}</h1>
-      <TextField
-        label={t("field.title")}
-        autoFocus
-        maxLength={MAX.title}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        error={missing ? t("form.title.missing") : undefined}
-      />
-    </TextEditor>
+      onClose={onClose}
+      onSave={(description, overwrite, title) => save(opened, { title, description }, overwrite)}
+    />
   );
 }
 
@@ -539,7 +489,6 @@ function Sheet({ ticket }: { ticket: TicketDetail }) {
   const requests = [...ticket.requests].sort(
     (a, b) => Number(b.state === "open") - Number(a.state === "open"),
   );
-  const archived = ticket.archivedAt !== null;
   return (
     <>
       <Crumbs
@@ -567,74 +516,47 @@ function Sheet({ ticket }: { ticket: TicketDetail }) {
       />
       <Grid layout="ticket">
         <Panel>
-          {!editing && (
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <DocTitle>{ticket.title}</DocTitle>
-              </div>
-              <Key size="sm" onClick={() => setEditing(true)}>
-                <Pencil aria-hidden />
-                <span className="phone:sr-only">{t("action.edit")}</span>
-              </Key>
-              <Menu>
-                <MenuTrigger>
-                  <Key size="sm" iconOnly aria-label={t("ticket.actions")}>
-                    <Ellipsis aria-hidden />
-                  </Key>
-                </MenuTrigger>
-                <MenuContent align="end">
-                  <MenuItem
-                    icon={<LinkIcon aria-hidden />}
-                    onSelect={() => void copyLink(t, ticketPath(ticket.key))}
-                  >
-                    {t("ticket.copyLink")}
-                  </MenuItem>
-                  <MenuItem
-                    icon={<CornerDownRight aria-hidden />}
-                    onSelect={() => frame.create({ parent: ticket.key, space: ticket.space })}
-                  >
-                    {t("ticket.newChild")}
-                  </MenuItem>
-                  <MenuItem icon={<Workflow aria-hidden />} onSelect={() => setOpen("links")}>
-                    {t("link.title")}
-                  </MenuItem>
-                  <MenuItem icon={<Paperclip aria-hidden />} onSelect={() => setOpen("attachment")}>
-                    {t("attachment.add")}
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem
-                    icon={archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                    onSelect={() =>
-                      change({
-                        patch: { archived: !archived },
-                        preview: { archivedAt: archived ? null : new Date().toISOString() },
-                      })
-                    }
-                  >
-                    {t(archived ? "ticket.unarchive" : "ticket.archive")}
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-            </div>
+          {editing ? (
+            <Texts ticket={ticket} onClose={() => setEditing(false)} />
+          ) : (
+            <>
+              <SheetHead
+                title={ticket.title}
+                path={ticketPath(ticket.key)}
+                archivedAt={ticket.archivedAt}
+                change={change}
+                onEdit={() => setEditing(true)}
+              >
+                <MenuItem
+                  icon={<CornerDownRight aria-hidden />}
+                  onSelect={() => frame.create({ parent: ticket.key, space: ticket.space })}
+                >
+                  {t("ticket.newChild")}
+                </MenuItem>
+                <MenuItem icon={<Workflow aria-hidden />} onSelect={() => setOpen("links")}>
+                  {t("link.title")}
+                </MenuItem>
+                <MenuItem icon={<Paperclip aria-hidden />} onSelect={() => setOpen("attachment")}>
+                  {t("attachment.add")}
+                </MenuItem>
+              </SheetHead>
+              <QuickChips>
+                <StateMenu
+                  value={ticket.state}
+                  onChange={(state) => change({ patch: { state }, preview: { state } })}
+                />
+                <PriorityMenu
+                  value={ticket.priority}
+                  onChange={(priority) => change({ patch: { priority }, preview: { priority } })}
+                />
+              </QuickChips>
+              {ticket.description.trim() ? (
+                <Markdown text={ticket.description} />
+              ) : (
+                <p className="text-ink-3">{t("ticket.noDescription")}</p>
+              )}
+            </>
           )}
-          {archived && (
-            <p className="mb-3 text-ink-3">
-              {rich(t("ticket.archived"), { date: <When at={ticket.archivedAt ?? ""} /> })}
-            </p>
-          )}
-          {!editing && (
-            <QuickChips>
-              <StateMenu
-                value={ticket.state}
-                onChange={(state) => change({ patch: { state }, preview: { state } })}
-              />
-              <PriorityMenu
-                value={ticket.priority}
-                onChange={(priority) => change({ patch: { priority }, preview: { priority } })}
-              />
-            </QuickChips>
-          )}
-          <Document ticket={ticket} editing={editing} onClose={() => setEditing(false)} />
           <AgentNotes ticket={ticket} />
           {requests.length > 0 && (
             <Section title={t("ticket.requests")}>

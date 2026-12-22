@@ -8,7 +8,14 @@ import { ticketPath } from "@/shell/nav.ts";
 import { api, apiPath } from "./api.ts";
 import { Canceled, errorText } from "./errors.ts";
 import { notify } from "./notices.ts";
-import { projectQuery, queryClient, refreshLists, refreshTicket, ticketQuery } from "./query.ts";
+import {
+  projectQuery,
+  queryClient,
+  refreshLists,
+  refreshProjects,
+  refreshTicket,
+  ticketQuery,
+} from "./query.ts";
 
 /** Shows a refused action as a notice. */
 export function useReport(): (error: unknown) => void {
@@ -28,16 +35,28 @@ export type ProjectChange = Change<UpdateProjectInput, ProjectDetail>;
 
 /** Changes a ticket. */
 export const useTicketChange = (key: string) =>
-  useDetailChange<UpdateTicketInput, TicketDetail>(`/tickets/${key}`, ticketQuery(key).queryKey);
+  useDetailChange<UpdateTicketInput, TicketDetail>(
+    `/tickets/${key}`,
+    ticketQuery(key).queryKey,
+    refreshLists,
+  );
 /** Changes a project. */
 export const useProjectChange = (key: string) =>
   useDetailChange<UpdateProjectInput, ProjectDetail>(
     `/projects/${key}`,
     projectQuery(key).queryKey,
+    refreshProjects,
   );
 
-/** The changes of one page are sent one after the other, in the order they were made. */
-function useDetailChange<Patch, Detail extends object>(path: string, queryKey: readonly string[]) {
+/**
+ * The changes of one page are sent one after the other, in the order they were made. `refresh`
+ * reads again what else shows it.
+ */
+function useDetailChange<Patch, Detail extends object>(
+  path: string,
+  queryKey: readonly string[],
+  refresh: () => void,
+) {
   const report = useReport();
   return useMutation({
     mutationKey: queryKey,
@@ -65,7 +84,7 @@ function useDetailChange<Patch, Detail extends object>(path: string, queryKey: r
     onSettled: (_detail, error) => {
       // Once, after the last of the changes made in a row.
       if (queryClient.isMutating({ mutationKey: queryKey }) > 1) return;
-      refreshLists();
+      refresh();
       // An accepted change came back with everything; after a refusal, read it.
       if (error) return queryClient.invalidateQueries({ queryKey });
     },

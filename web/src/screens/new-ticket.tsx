@@ -9,10 +9,10 @@ import { useDraft } from "@/lib/drafts.ts";
 import { notify } from "@/lib/notices.ts";
 import { labelsQuery, projectsQuery, refreshLists, spacesQuery } from "@/lib/query.ts";
 import { ticketPath } from "@/shell/nav.ts";
-import { Dialog, MainActionKey, SelectMenu, TextArea, TextField, usePageTurn } from "@/ui/index.ts";
+import { Dialog, MainActionKey, TextArea, TextField, usePageTurn } from "@/ui/index.ts";
 import type { NewTicketDefaults } from "./actions.ts";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
-import { LabelMenu, PriorityMenu, ProjectMenu, StateMenu } from "./ticket-fields.tsx";
+import { LabelMenu, PriorityMenu, ProjectMenu, SpaceMenu, StateMenu } from "./ticket-fields.tsx";
 
 type Draft = {
   title: string;
@@ -115,16 +115,14 @@ export default function NewTicket({
           onChange={(event) => set({ description: event.target.value })}
         />
         <div className="flex flex-wrap gap-2 coarse:gap-3">
-          {spaces.length > 1 && space && !defaults.parent && (
-            <SelectMenu
-              aria-label={t("field.space")}
-              size="sm"
+          {!defaults.parent && (
+            <SpaceMenu
               value={space}
-              onValueChange={(key) => {
+              spaces={spaces}
+              onChange={(key) => {
                 setChosen(key);
                 if (within && !within.spaces.includes(key)) setProject(null);
               }}
-              options={spaces.map((item) => ({ value: item.key, label: item.name }))}
             />
           )}
           <StateMenu value={draft.state} onChange={(state) => set({ state })} />

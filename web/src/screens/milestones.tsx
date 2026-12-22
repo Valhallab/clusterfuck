@@ -5,11 +5,11 @@ import type { Milestone, ProjectDetail } from "#shared/projects.ts";
 import { useT } from "@/i18n/index.ts";
 import { api, apiPath } from "@/lib/api.ts";
 import { MAX } from "@/lib/constants.ts";
-import { projectQuery, queryClient, refreshLists } from "@/lib/query.ts";
+import { keepProject } from "@/lib/query.ts";
 import { fullDay } from "@/lib/time.ts";
 import {
   ActionKey,
-  DAY_LIMITS,
+  DateField,
   Dialog,
   DotBar,
   Key,
@@ -25,13 +25,6 @@ import {
 import { useRemoval } from "./confirm-removal.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { Markdown, Mono, percent } from "./parts.tsx";
-
-/** The server answers with the whole project: shown at once, the rest is read again. */
-function put(project: ProjectDetail): void {
-  queryClient.setQueryData(projectQuery(project.key).queryKey, project);
-  refreshLists();
-  void queryClient.invalidateQueries({ queryKey: ["ticket"] });
-}
 
 function MilestoneWindow({
   project,
@@ -58,18 +51,13 @@ function MilestoneWindow({
           {...MAIN}
           onAction={async () => {
             check({ name: !name.trim() && "form.name.missing" });
-            const texts = { name, description };
-            put(
+            // Without a day: none for a new one, no more for another.
+            const body = { name, description, targetDate: targetDate || (milestone && null) };
+            await keepProject(
               await run(() =>
                 milestone
-                  ? api.patch<ProjectDetail>(apiPath(`/milestones/${milestone.id}`), {
-                      ...texts,
-                      targetDate: targetDate || null,
-                    })
-                  : api.post<ProjectDetail>(apiPath(`/projects/${project}/milestones`), {
-                      ...texts,
-                      ...(targetDate ? { targetDate } : {}),
-                    }),
+                  ? api.patch<ProjectDetail>(apiPath(`/milestones/${milestone.id}`), body)
+                  : api.post<ProjectDetail>(apiPath(`/projects/${project}/milestones`), body),
               ),
             );
             onClose();
@@ -96,10 +84,8 @@ function MilestoneWindow({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-        <TextField
+        <DateField
           label={t("project.target")}
-          type="date"
-          {...DAY_LIMITS}
           value={targetDate}
           onChange={(event) => setTargetDate(event.target.value)}
         />
@@ -154,7 +140,7 @@ export function Milestones({ project }: { project: ProjectDetail }) {
                         text: t("milestone.delete.text"),
                         action: t("action.delete"),
                         run: async () =>
-                          put(
+                          keepProject(
                             await api.delete<ProjectDetail>(apiPath(`/milestones/${milestone.id}`)),
                           ),
                       })

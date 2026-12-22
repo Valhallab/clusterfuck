@@ -4,17 +4,18 @@ import { useState } from "react";
 import type { Label } from "#shared/labels.ts";
 import { useT } from "@/i18n/index.ts";
 import { api } from "@/lib/api.ts";
-import { labelsQuery } from "@/lib/query.ts";
+import { labelsQuery, queryClient, refreshTickets } from "@/lib/query.ts";
 import { Empty, Key, Panel, PanelHeader, Row, RowMeta, Rows, Tag } from "@/ui/index.ts";
 import { useFrame } from "../actions.ts";
 import { useRemoval } from "../confirm-removal.tsx";
-import { LabelWindow, labelPath, refreshLabels } from "../label-window.tsx";
+import { LabelWindow, labelPath } from "../label-window.tsx";
 
 /** The labels every space shares: add, change, delete. */
 export function Labels() {
   const t = useT();
   const frame = useFrame();
-  const { data: labels } = useQuery(labelsQuery);
+  // Read again each time: it counts the tickets, which change without the labels.
+  const { data: labels } = useQuery({ ...labelsQuery, refetchOnMount: "always" });
   const [changed, setChanged] = useState<Label | null>(null);
   const removal = useRemoval();
   if (!labels) return null;
@@ -40,7 +41,7 @@ export function Labels() {
                   <span className="block truncate text-xs text-ink-3">{label.description}</span>
                 )}
               </span>
-              <RowMeta>{t.plural("labels.tickets", label.ticketCount)}</RowMeta>
+              <RowMeta>{t.plural("tickets.several", label.ticketCount)}</RowMeta>
               <span className="flex flex-none gap-1.5 coarse:gap-3">
                 <Key
                   size="sm"
@@ -61,7 +62,8 @@ export function Labels() {
                       action: t("action.delete"),
                       run: async () => {
                         await api.delete(labelPath(label.name));
-                        await refreshLabels();
+                        refreshTickets();
+                        await queryClient.invalidateQueries(labelsQuery);
                       },
                     })
                   }

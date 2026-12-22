@@ -423,8 +423,6 @@ export const en = {
   "labels.edit": "Change the label",
   "labels.edit.named": 'Change "{name}"',
   "labels.description.hint": "When to use it. Your agents read this.",
-  "labels.tickets.one": "{count} ticket",
-  "labels.tickets.other": "{count} tickets",
   "labels.delete.text.one": "{count} ticket loses it. It cannot be brought back.",
   "labels.delete.text.other": "{count} tickets lose it. It cannot be brought back.",
   "labels.color": "Colour",

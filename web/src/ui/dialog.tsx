@@ -55,8 +55,8 @@ export function Dialog({
 }: DialogProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const pressedOutside = useRef(false);
-  const wanted = useRef(open);
-  wanted.current = open;
+  const change = useRef(onOpenChange);
+  change.current = onOpenChange;
   const titleId = useId();
   const descriptionId = useId();
   const t = useT();
@@ -65,12 +65,26 @@ export function Dialog({
   // back to the opener.
   useLayoutEffect(() => {
     if (!dialog || !open) return;
+    let shown = true;
+    // Escape pressed twice, or the back key of a phone, closes the element whatever `onCancel`
+    // says: report it, and show it again when the screen keeps it open (a secret shown once).
+    // Not when this effect closes it: nobody asked for that.
+    const closed = () => {
+      if (dialog.open) return;
+      change.current(false);
+      requestAnimationFrame(() => {
+        if (shown && !dialog.open) dialog.showModal();
+      });
+    };
+    dialog.addEventListener("close", closed);
     dialog.showModal();
     const start =
       dialog.querySelector<HTMLElement>("[data-initial-focus]") ??
       dialog.querySelector<HTMLElement>("input, textarea");
     start?.focus();
     return () => {
+      shown = false;
+      dialog.removeEventListener("close", closed);
       dialog.close();
       // The opener is gone (the entry of a menu): stay in the screen, not at its very top.
       if (document.activeElement === document.body)
@@ -90,16 +104,6 @@ export function Dialog({
         fullOnPhone &&
           "phone:m-0 phone:h-dvh phone:max-h-none phone:w-screen phone:max-w-none phone:rounded-none",
       )}
-      // Escape pressed twice, or the back key of a phone, closes the element whatever `onCancel`
-      // says: report it, and show it again when the screen keeps it open (a secret shown once).
-      onClose={() => {
-        // (Said a moment after the window has left the page, too: nobody closed it then.)
-        if (!open || !dialog?.isConnected) return;
-        onOpenChange(false);
-        requestAnimationFrame(() => {
-          if (dialog?.isConnected && wanted.current && !dialog.open) dialog.showModal();
-        });
-      }}
       onCancel={(event) => {
         event.preventDefault();
         onOpenChange(false);

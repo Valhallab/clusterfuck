@@ -155,7 +155,12 @@ export function TextField({ label, hint, error, mono, end, className, ...rest }:
 }
 
 /** The days a field takes. Without them, a browser accepts a year of six digits. */
-export const DAY_LIMITS = { min: "2000-01-01", max: "2099-12-31" } as const;
+const DAY_LIMITS = { min: "2000-01-01", max: "2099-12-31" } as const;
+
+/** A labelled day: `YYYY-MM-DD`, or empty. */
+export const DateField = (props: Omit<TextFieldProps, "type" | "min" | "max">) => (
+  <TextField type="date" {...DAY_LIMITS} {...props} />
+);
 
 export type DateInputProps = {
   /** `YYYY-MM-DD`, or `null` for none. */

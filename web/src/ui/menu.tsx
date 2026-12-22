@@ -282,6 +282,23 @@ export function MenuSeparator() {
   return <Separator className="mx-1 my-1 h-px bg-line" />;
 }
 
+/** The key of a menu that chooses: it shows the current choice. `label` is read before it. */
+export function SelectKey({
+  label,
+  className,
+  children,
+  ...rest
+}: Omit<KeyProps, "aria-label"> & { label: string }) {
+  const t = useT();
+  return (
+    <Key className={cx("max-w-full min-w-0", className)} {...rest}>
+      <span className="sr-only">{t("label.before", { label })}</span>
+      {children}
+      <ChevronDown aria-hidden className="text-ink-3" />
+    </Key>
+  );
+}
+
 export type SelectMenuProps<T extends string> = {
   value: T;
   onValueChange: (value: T) => void;
@@ -303,17 +320,14 @@ export function SelectMenu<T extends string>({
   className,
   ...rest
 }: SelectMenuProps<T>) {
-  const t = useT();
   const current = options.find((o) => o.value === value);
   return (
     <Menu>
       <MenuTrigger>
-        <Key size={size} className={cx("max-w-full min-w-0", className)}>
-          <span className="sr-only">{t("label.before", { label: rest["aria-label"] })}</span>
+        <SelectKey size={size} label={rest["aria-label"]} className={className}>
           {current?.icon}
           <span className="truncate">{current?.label}</span>
-          <ChevronDown aria-hidden className="text-ink-3" />
-        </Key>
+        </SelectKey>
       </MenuTrigger>
       <MenuContent align={align}>
         <MenuOptions value={value} onValueChange={onValueChange} options={options} />

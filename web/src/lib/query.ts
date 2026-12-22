@@ -166,6 +166,24 @@ const LISTS = [
 export function refreshLists(lists: readonly (typeof LISTS)[number][] = LISTS): void {
   for (const list of lists) void queryClient.invalidateQueries({ queryKey: [list] });
 }
+/** Reads again every ticket and the lists: something they all show changed its name or went away. */
+export function refreshTickets(): void {
+  refreshLists();
+  void queryClient.invalidateQueries({ queryKey: ["ticket"] });
+}
+/** Reads again what shows a project that changed, besides its own page. */
+export function refreshProjects(): void {
+  refreshLists(["projects", "overview"]);
+  void queryClient.invalidateQueries({ queryKey: ["ticket"] });
+}
+/** Shows the project the server answered with, and reads again what else shows it. */
+export async function keepProject(project: ProjectDetail): Promise<void> {
+  const { queryKey } = projectQuery(project.key);
+  // A read still on its way is older than this answer.
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, project);
+  refreshProjects();
+}
 /** Reads a ticket again, with every list it is in. */
 export function refreshTicket(key: string): Promise<void> {
   refreshLists();

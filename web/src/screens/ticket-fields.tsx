@@ -3,6 +3,7 @@ import { FolderKanban, Plus, Tag as TagIcon } from "lucide-react";
 import type { Priority, TicketState } from "#shared/common.ts";
 import type { Label } from "#shared/labels.ts";
 import type { ProjectState, ProjectSummary } from "#shared/projects.ts";
+import type { Space } from "#shared/spaces.ts";
 import { useT } from "@/i18n/index.ts";
 import { PRIORITIES, PROJECT_STATES, STATES } from "@/lib/constants.ts";
 import type { T } from "@/lib/errors.ts";
@@ -69,6 +70,29 @@ type Choice<T> = {
   /** No name next to the key: "No project" instead of "None". */
   alone?: boolean;
 };
+
+/** The space of a new ticket or project; nothing when there is only one. */
+export function SpaceMenu({
+  value = "",
+  onChange,
+  spaces,
+}: {
+  value: string | undefined;
+  onChange: (key: string) => void;
+  spaces: readonly Space[];
+}) {
+  const t = useT();
+  if (spaces.length < 2) return null;
+  return (
+    <SelectMenu
+      aria-label={t("field.space")}
+      size="sm"
+      value={value}
+      onValueChange={onChange}
+      options={spaces.map((space) => ({ value: space.key, label: space.name }))}
+    />
+  );
+}
 
 export function StateMenu({ value, onChange }: Choice<TicketState>) {
   const t = useT();

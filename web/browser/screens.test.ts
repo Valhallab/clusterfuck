@@ -10,6 +10,7 @@ import {
   type Owner,
   open,
   PHONE,
+  patched,
   skip,
   smallTargets,
   spill,
@@ -551,11 +552,7 @@ describe("the screens of a signed-in person", { skip }, () => {
     const { page, problems, close } = await open(app, "/tickets?space=QE", owner.signedIn);
     const link = (key: string) => page.locator(`a[data-ticket="${key}"]`);
     const row = (key: string) => page.locator(".row", { has: link(key) });
-    const saved = (key: string) =>
-      page.waitForResponse(
-        (response) =>
-          response.request().method() === "PATCH" && response.url().endsWith(`/tickets/${key}`),
-      );
+    const saved = (key: string) => patched(page, `/tickets/${key}`);
     await link("QE-1").waitFor();
 
     // The key at the end of a row.
@@ -713,10 +710,7 @@ describe("the screens of a signed-in person", { skip }, () => {
     );
 
     // Its properties, at the side.
-    const saved = () =>
-      page.waitForResponse(
-        (response) => response.request().method() === "PATCH" && response.url().endsWith(path),
-      );
+    const saved = () => patched(page, path);
     const side = page.getByRole("complementary", { name: "Properties" });
     let answer = saved();
     await side.getByRole("button", { name: "Status" }).click();
@@ -760,17 +754,23 @@ describe("the screens of a signed-in person", { skip }, () => {
       ["in_progress", ["NV", "LAB"], "2027-02-02"],
     );
 
-    // Its texts. Somebody else's change is not lost without a warning.
+    // Its texts: only the ones changed here are sent, and somebody else's change to the same one is
+    // not lost without a warning.
     await page.getByRole("button", { name: "Edit" }).click();
     await page.getByLabel("Name").fill("Pocket edition 2");
     await page.getByLabel("Description").fill("## Why");
-    await owner.call("PATCH", path, { summary: "Rewritten by an agent." });
+    await owner.call("PATCH", path, { summary: "An agent's summary.", content: "An agent's." });
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByText(/This text changed while you were writing/).waitFor();
     await page.getByRole("button", { name: "Replace it anyway" }).click();
     await page.getByRole("heading", { name: "Pocket edition 2" }).waitFor();
     await page.getByRole("heading", { name: "Why" }).waitFor();
-    assert.equal((await read()).summary, "The same, smaller.");
+    const written = await read();
+    assert.deepEqual([written.summary, written.content], ["An agent's summary.", "## Why"]);
+    // Nothing changed: nothing to refuse.
+    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Edit" }).waitFor();
 
     // A milestone: added, changed, deleted.
     await side.getByRole("button", { name: "Add" }).click();

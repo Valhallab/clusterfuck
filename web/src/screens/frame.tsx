@@ -58,7 +58,7 @@ export const readFrame = (): Promise<unknown> =>
 
 /**
  * The place of one window. Each has its own: waiting for the code of one takes everything in the
- * same place off the screen, and that closes the windows already open there.
+ * same place off the screen, and the window behind would blink and lose its focus.
  */
 const Alone = ({ children }: { children: ReactNode }) => (
   <Suspense fallback={null}>{children}</Suspense>

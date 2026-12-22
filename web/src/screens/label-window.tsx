@@ -4,7 +4,7 @@ import { useT } from "@/i18n/index.ts";
 import { api, apiPath } from "@/lib/api.ts";
 import { MAX } from "@/lib/constants.ts";
 import { notify } from "@/lib/notices.ts";
-import { labelsQuery, queryClient, refreshLists } from "@/lib/query.ts";
+import { labelsQuery, queryClient, refreshTickets } from "@/lib/query.ts";
 import { ActionKey, Dialog, Swatches, TextField } from "@/ui/index.ts";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 
@@ -19,13 +19,6 @@ const COLORS = [
 ] as const;
 
 export const labelPath = (name: string) => apiPath(`/labels/${encodeURIComponent(name)}`);
-
-/** Reads again the labels, and the tickets that show their names. */
-export async function refreshLabels(): Promise<void> {
-  refreshLists();
-  void queryClient.invalidateQueries({ queryKey: ["ticket"] });
-  await queryClient.invalidateQueries({ queryKey: labelsQuery.queryKey });
-}
 
 /** A new label, or `label` to change. `onSaved` is given the name it ends up with. */
 export function LabelWindow({
@@ -66,7 +59,9 @@ export function LabelWindow({
                 ? api.patch<Label>(labelPath(label.name), body)
                 : api.post<Label>(apiPath("/labels"), body),
             );
-            await refreshLabels();
+            // Tickets hold the names of their labels, not their colours.
+            if (label && label.name !== saved.name) refreshTickets();
+            await queryClient.invalidateQueries(labelsQuery);
             if (!label) notify({ tone: "done", text: t("labels.created", { name: saved.name }) });
             onClose();
             onSaved?.(saved.name);

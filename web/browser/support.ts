@@ -156,6 +156,12 @@ export async function open(
   };
 }
 
+/** The answer to the next change sent to an address of the API that ends with `path`. */
+export const patched = (page: Page, path: string) =>
+  page.waitForResponse(
+    (response) => response.request().method() === "PATCH" && response.url().endsWith(path),
+  );
+
 export const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 /** Whether this browser draws the glass and the wave that turns the page. */

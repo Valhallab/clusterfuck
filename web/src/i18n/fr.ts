@@ -427,8 +427,6 @@ export const fr: Messages = {
   "labels.edit": "Modifier l'étiquette",
   "labels.edit.named": "Modifier « {name} »",
   "labels.description.hint": "Quand l'utiliser. Vos agents la lisent.",
-  "labels.tickets.one": "{count} ticket",
-  "labels.tickets.other": "{count} tickets",
   "labels.delete.text.one": "{count} ticket la perd. Elle ne pourra pas revenir.",
   "labels.delete.text.other": "{count} tickets la perdent. Elle ne pourra pas revenir.",
   "labels.color": "Couleur",

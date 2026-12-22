@@ -1,5 +1,5 @@
-import { type LucideIcon, Plus, Search, Settings } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { Plus, Search, Settings } from "lucide-react";
+import { lazy, type ReactNode, type RefObject, Suspense, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router";
 import { useT } from "@/i18n/index.ts";
 import {
@@ -12,13 +12,12 @@ import {
   Led,
   type LedState,
   Logo,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
   SearchTrigger,
 } from "@/ui/index.ts";
+import type { ShellCreation } from "./create-menu.tsx";
 import { NAV, PATHS } from "./nav.ts";
+
+const CreateMenu = lazy(() => import("./create-menu.tsx"));
 
 /** `current`: the list on screen is this space's (the address alone does not say it to a link). */
 export type ShellSpace = {
@@ -29,13 +28,6 @@ export type ShellSpace = {
   current?: boolean;
 };
 export type ShellAgent = { name: string; to?: string; state: LedState; since: ReactNode };
-/** Something the "+" creates. `note`: its shortcut, at the end of the line. */
-export type ShellCreation = {
-  icon: LucideIcon;
-  label: string;
-  note?: ReactNode;
-  onSelect?: () => void;
-};
 export type ShellUser = { name: string; role: string; initials: string };
 
 export type AppShellProps = {
@@ -105,28 +97,20 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const t = useT();
-  const create = (variant: KeyVariant) =>
-    creations.length > 0 && (
-      <Menu>
-        <MenuTrigger>
-          <Key iconOnly variant={variant} aria-label={t("action.create")}>
-            <Plus aria-hidden />
-          </Key>
-        </MenuTrigger>
-        <MenuContent align="end">
-          {creations.map((creation) => (
-            <MenuItem
-              key={creation.label}
-              icon={<creation.icon aria-hidden />}
-              note={creation.note}
-              onSelect={creation.onSelect}
-            >
-              {creation.label}
-            </MenuItem>
-          ))}
-        </MenuContent>
-      </Menu>
+  const create = (variant: KeyVariant) => {
+    if (creations.length === 0) return null;
+    const key = (
+      <Key iconOnly variant={variant} aria-label={t("action.create")}>
+        <Plus aria-hidden />
+      </Key>
     );
+    // The code of the menus is no part of the first download: the key stands alone until then.
+    return (
+      <Suspense fallback={key}>
+        <CreateMenu creations={creations}>{key}</CreateMenu>
+      </Suspense>
+    );
+  };
   const main = useRef<HTMLElement>(null);
   useScreenChange(main);
   return (

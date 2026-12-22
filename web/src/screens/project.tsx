@@ -1,13 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import {
-  Archive,
-  ArchiveRestore,
-  ChevronDown,
-  Ellipsis,
-  Link as LinkIcon,
-  Pencil,
-  Plus,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Comment } from "#shared/comments.ts";
@@ -15,15 +7,13 @@ import type { ProjectDetail } from "#shared/projects.ts";
 import { useT } from "@/i18n/index.ts";
 import { apiPath } from "@/lib/api.ts";
 import { type ProjectChange, useProjectChange } from "@/lib/changes.ts";
-import { copyLink } from "@/lib/clipboard.ts";
 import { LIST_STATES, MAX } from "@/lib/constants.ts";
 import { useDraft } from "@/lib/drafts.ts";
-import { Canceled } from "@/lib/errors.ts";
 import {
+  keepProject,
   projectQuery,
   projectTicketsQuery,
   queryClient,
-  refreshLists,
   spacesQuery,
 } from "@/lib/query.ts";
 import { keyPath, PATHS } from "@/shell/nav.ts";
@@ -31,7 +21,6 @@ import {
   Activity,
   Crumbs,
   DateInput,
-  DocTitle,
   DotBar,
   Empty,
   Grid,
@@ -39,8 +28,6 @@ import {
   Menu,
   MenuCheckItem,
   MenuContent,
-  MenuItem,
-  MenuSeparator,
   MenuTrigger,
   Panel,
   PanelHeader,
@@ -49,6 +36,7 @@ import {
   PropList,
   Prose,
   Rows,
+  SelectKey,
   StateGlyph,
   TextField,
 } from "@/ui/index.ts";
@@ -62,11 +50,11 @@ import {
   MoreKey,
   PROJECT_MARK,
   percent,
-  rich,
   Unread,
   useTitle,
   When,
 } from "./parts.tsx";
+import { SheetHead } from "./sheet-head.tsx";
 import { saveTexts, TextEditor } from "./text-editor.tsx";
 import { PriorityMenu, ProjectStateMenu } from "./ticket-fields.tsx";
 import { idChars, rowsOf, TicketGroup } from "./ticket-rows.tsx";
@@ -135,41 +123,33 @@ function Texts({ project, onClose }: { project: ProjectDetail; onClose: () => vo
   const t = useT();
   // What the person started from, even when the project is read again meanwhile.
   const [opened] = useState(project);
-  const [name, setName, clearName] = useDraft(`name ${opened.key}`, opened.name);
   const [summary, setSummary, clearSummary] = useDraft(`summary ${opened.key}`, opened.summary);
-  const [missing, setMissing] = useState(false);
   return (
     <TextEditor
-      draft={`content ${opened.key}`}
+      draft={`project ${opened.key}`}
       label={t("field.description")}
       value={opened.content}
+      heading={{
+        label: t("field.name"),
+        value: opened.name,
+        maxLength: MAX.projectName,
+        missing: "form.name.missing",
+      }}
       onClose={() => {
-        clearName();
         clearSummary();
         onClose();
       }}
-      onSave={async (content, overwrite) => {
-        setMissing(!name.trim());
-        if (!name.trim()) throw new Canceled();
-        const saved = await saveTexts(
-          apiPath(`/projects/${opened.key}`),
-          opened,
-          { name: name.trim(), summary: summary.trim(), content },
-          overwrite,
-        );
-        queryClient.setQueryData(projectQuery(opened.key).queryKey, saved);
-        refreshLists();
-      }}
+      onSave={async (content, overwrite, name) =>
+        keepProject(
+          await saveTexts(
+            apiPath(`/projects/${opened.key}`),
+            opened,
+            { name, summary: summary.trim(), content },
+            overwrite,
+          ),
+        )
+      }
     >
-      <h1 className="sr-only">{project.name}</h1>
-      <TextField
-        label={t("field.name")}
-        autoFocus
-        maxLength={MAX.projectName}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={missing ? t("form.name.missing") : undefined}
-      />
       <TextField
         label={t("project.summary")}
         hint={t("project.summary.hint")}
@@ -213,11 +193,9 @@ function Properties({
       <Prop label={t("nav.spaces")}>
         <Menu>
           <MenuTrigger>
-            <Key size="sm" className="max-w-full min-w-0">
-              <span className="sr-only">{t("label.before", { label: t("nav.spaces") })}</span>
+            <SelectKey size="sm" label={t("nav.spaces")}>
               <span className="truncate font-mono text-mono">{project.spaces.join(", ")}</span>
-              <ChevronDown aria-hidden className="text-ink-3" />
-            </Key>
+            </SelectKey>
           </MenuTrigger>
           <MenuContent>
             {spaces.map((space) => (
@@ -276,7 +254,6 @@ function Sheet({ project }: { project: ProjectDetail }) {
     );
   const { mutate: change } = useProjectChange(project.key);
   const [editing, setEditing] = useState(false);
-  const archived = project.archivedAt !== null;
   return (
     <>
       <Crumbs
@@ -301,47 +278,13 @@ function Sheet({ project }: { project: ProjectDetail }) {
             <Texts project={project} onClose={() => setEditing(false)} />
           ) : (
             <>
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <DocTitle>{project.name}</DocTitle>
-                </div>
-                <Key size="sm" onClick={() => setEditing(true)}>
-                  <Pencil aria-hidden />
-                  <span className="phone:sr-only">{t("action.edit")}</span>
-                </Key>
-                <Menu>
-                  <MenuTrigger>
-                    <Key size="sm" iconOnly aria-label={t("ticket.actions")}>
-                      <Ellipsis aria-hidden />
-                    </Key>
-                  </MenuTrigger>
-                  <MenuContent align="end">
-                    <MenuItem
-                      icon={<LinkIcon aria-hidden />}
-                      onSelect={() => void copyLink(t, keyPath(project.key))}
-                    >
-                      {t("ticket.copyLink")}
-                    </MenuItem>
-                    <MenuSeparator />
-                    <MenuItem
-                      icon={archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                      onSelect={() =>
-                        change({
-                          patch: { archived: !archived },
-                          preview: { archivedAt: archived ? null : new Date().toISOString() },
-                        })
-                      }
-                    >
-                      {t(archived ? "ticket.unarchive" : "ticket.archive")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
-              </div>
-              {archived && (
-                <p className="mb-3 text-ink-3">
-                  {rich(t("ticket.archived"), { date: <When at={project.archivedAt ?? ""} /> })}
-                </p>
-              )}
+              <SheetHead
+                title={project.name}
+                path={keyPath(project.key)}
+                archivedAt={project.archivedAt}
+                change={change}
+                onEdit={() => setEditing(true)}
+              />
               <Standing project={project} />
               {project.summary || project.content.trim() ? (
                 <Folded>
