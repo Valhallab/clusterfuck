@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { chromium } from "playwright-core";
 import {
   type App,
+  chromiumPath,
   createOwner,
   type Owner,
   open,
@@ -116,6 +118,30 @@ describe("the application in a browser", { skip }, () => {
       assert.deepEqual(spilled, [], `${width} px`);
     }
     await close();
+  });
+
+  test("chart dots are one same square on a screen at a fractional scale", async () => {
+    // The scale of a real screen, where the page is laid out in screen pixels: an emulated one
+    // only stretches the picture.
+    const browser = await chromium.launch({
+      executablePath: chromiumPath,
+      args: ["--force-device-scale-factor=1.3", "--window-size=1280,800"],
+    });
+    try {
+      const page = await (await browser.newContext({ viewport: null })).newPage();
+      await page.goto(`${app.origin}/demo`);
+      await page.locator(".dot-matrix > .dot").first().waitFor();
+      const sizes = await page.evaluate(() =>
+        [...document.querySelectorAll(".dot-matrix > .dot")].map((dot) => {
+          const box = dot.getBoundingClientRect();
+          return [box.width, box.height].map((side) => (side * devicePixelRatio).toFixed(2));
+        }),
+      );
+      // 8 px is 10.4 screen pixels there: left as it is, a dot is drawn 10 or 11 pixels wide.
+      assert.deepEqual([...new Set(sizes.map(String))], ["10.00,10.00"]);
+    } finally {
+      await browser.close();
+    }
   });
 
   test("a pressed key looks pressed", async () => {
