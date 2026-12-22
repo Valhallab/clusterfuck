@@ -890,7 +890,6 @@ export default function Demo() {
                   ring: (day.ring ?? 0) * 3,
                 }))}
                 summary={d("matrix.tall")}
-                highlight={-1}
               />
               <DotMatrix
                 className="w-full"

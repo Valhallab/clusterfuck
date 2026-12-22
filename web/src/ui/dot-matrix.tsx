@@ -14,8 +14,6 @@ export type DotMatrixProps = {
   summary: string;
   /** Dots per column. Taller columns are scaled down to fit. Default 12. */
   rows?: number;
-  /** Index of the column drawn in the accent (default: the last one, "today"). -1 for none. */
-  highlight?: number;
   /** Labels under the chart, spread from the first column to the last. */
   axis?: readonly ReactNode[];
   className?: string;
@@ -30,16 +28,8 @@ export function dotHeights(column: DotColumn, rows: number, tallest: number) {
 }
 
 /** A dot-matrix chart: one column of dots per day. Pure CSS grid, no chart library. */
-export function DotMatrix({
-  columns,
-  summary,
-  rows = 12,
-  highlight,
-  axis,
-  className,
-}: DotMatrixProps) {
+export function DotMatrix({ columns, summary, rows = 12, axis, className }: DotMatrixProps) {
   const tallest = Math.max(0, ...columns.map((c) => c.solid + (c.ring ?? 0)));
-  const lit = highlight ?? columns.length - 1;
   return (
     <div className={className}>
       <div
@@ -52,14 +42,7 @@ export function DotMatrix({
           const { solid, ring } = dotHeights(column, rows, tallest);
           return Array.from({ length: rows }, (_, r) => {
             const level = rows - r;
-            const kind =
-              level <= solid
-                ? c === lit
-                  ? "accent"
-                  : "solid"
-                : level <= solid + ring
-                  ? "ring"
-                  : "off";
+            const kind = level <= solid ? "solid" : level <= solid + ring ? "ring" : "off";
             return (
               <i
                 // biome-ignore lint/suspicious/noArrayIndexKey: a fixed grid, cells never move

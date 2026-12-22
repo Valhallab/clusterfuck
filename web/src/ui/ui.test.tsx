@@ -195,7 +195,16 @@ test("readout bricks: figures, legend and their layout", () => {
   const facts = html(<Facts items={[{ label: "Open", value: 59 }]} />);
   assert.match(facts, /<dt[^>]*>Open<\/dt>/);
   assert.match(facts, /<dd[^>]*>59<\/dd>/);
-  assert.match(html(<Legend items={[{ label: "Closed", mark: "solid" }]} />), /Closed/);
+  const legend = html(
+    <Legend
+      items={[
+        { label: "Closed", mark: "solid" },
+        { label: "Active", mark: "live" },
+      ]}
+    />,
+  );
+  assert.match(legend, /class="dot dot-solid"><\/i>Closed/, "the dot of the chart itself");
+  assert.match(legend, /led-live.*Active/);
   assert.match(
     html(
       <Readout display={<i>a</i>} facts={<i>b</i>}>

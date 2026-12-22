@@ -161,9 +161,14 @@ describe("the application in a browser", { skip }, () => {
         const colour = (token: string) => {
           const probe = element.appendChild(document.createElement("i"));
           probe.style.color = `var(${token})`;
-          const found = (getComputedStyle(probe).color.match(/\d+/g) ?? []).map(Number);
+          // Painted, then read: the browser writes a colour in the notation it was given.
+          const paint = new OffscreenCanvas(1, 1).getContext(
+            "2d",
+          ) as OffscreenCanvasRenderingContext2D;
+          paint.fillStyle = getComputedStyle(probe).color;
+          paint.fillRect(0, 0, 1, 1);
           probe.remove();
-          return found.slice(0, 3);
+          return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
         };
         const minus = (one: number[], other: number[]) =>
           one.map((part, index) => part - (other[index] ?? 0));
@@ -241,7 +246,7 @@ describe("the application in a browser", { skip }, () => {
     await close();
   });
 
-  test("dots of the charts and of the mark are one same square at a fractional scale", async () => {
+  test("dots of the charts, their legend and the mark are one same square at a fractional scale", async () => {
     // The scale of a real screen, where the page is laid out in screen pixels: an emulated one
     // only stretches the picture.
     const browser = await chromium.launch({
@@ -253,7 +258,7 @@ describe("the application in a browser", { skip }, () => {
       await page.goto(`${app.origin}/demo`);
       await page.locator(".dot-matrix > .dot").first().waitFor();
       const sizes = await page.evaluate(() =>
-        [...document.querySelectorAll(".dot-matrix > .dot")].map((dot) => {
+        [...document.querySelectorAll(".dot-matrix > .dot, .legend > * > .dot")].map((dot) => {
           const box = dot.getBoundingClientRect();
           return [box.width, box.height].map((side) => (side * devicePixelRatio).toFixed(2));
         }),
@@ -282,6 +287,25 @@ describe("the application in a browser", { skip }, () => {
     } finally {
       await browser.close();
     }
+  });
+
+  test("a lit dot never fades into the unlit ones, whatever the accent", async () => {
+    const { page, close } = await open(app, "/demo");
+    const lightness = (theme: string, accent: string) =>
+      page.evaluate(
+        ([theme = "", accent = ""]) => {
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.setProperty("--accent", accent);
+          const dot = document.querySelector(".dot-matrix > .dot-solid");
+          const color = dot ? getComputedStyle(dot).backgroundColor : "";
+          return Number(/^oklch\(([\d.]+)/.exec(color)?.[1]);
+        },
+        [theme, accent],
+      );
+    // Unlit dots: 0.31 on the dark theme, 0.85 on the light one.
+    assert.ok((await lightness("dark", "#111111")) >= 0.59);
+    assert.ok((await lightness("light", "#FFFFFF")) <= 0.65);
+    await close();
   });
 
   test("a pressed key looks pressed", async () => {

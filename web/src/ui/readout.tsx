@@ -56,23 +56,24 @@ export function Facts({
   );
 }
 
+/** `solid` and `ring` are the dots of a `DotMatrix`, the others a status light. */
 export type LegendItem = { label: ReactNode; mark: "solid" | "ring" | LedState };
 
 /** The key of a chart or a panel: small marks and their names. */
 export function Legend({ items, className }: { items: readonly LegendItem[]; className?: string }) {
   return (
-    <span className={cx("flex items-center gap-3.5 text-xs text-ink-3", className)}>
+    <span className={cx("legend flex items-center gap-3.5 text-xs text-ink-3", className)}>
       {items.map((item, i) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, ordered legend
           key={i}
           className="inline-flex items-center gap-1.5"
         >
-          {item.mark === "solid" && (
-            <span aria-hidden className="size-1.75 rounded-full bg-dot-on" />
+          {item.mark === "solid" || item.mark === "ring" ? (
+            <i aria-hidden className={`dot dot-${item.mark}`} />
+          ) : (
+            <Led state={item.mark} />
           )}
-          {item.mark === "ring" && <span aria-hidden className="dot-ring size-1.75 rounded-full" />}
-          {item.mark !== "solid" && item.mark !== "ring" && <Led state={item.mark} />}
           {item.label}
         </span>
       ))}
