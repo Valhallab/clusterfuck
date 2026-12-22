@@ -5,7 +5,12 @@ import { cx } from "./cx.ts";
 export type SegmentedProps<T extends string> = {
   value: T;
   onValueChange: (value: T) => void;
-  options: readonly { value: T; label: ReactNode }[];
+  options: readonly {
+    value: T;
+    label: ReactNode;
+    /** What the segment is called when its label is a picture: it is then as narrow as a key. */
+    name?: string;
+  }[];
   /** Name of the choice for assistive technology, e.g. "Period". */
   "aria-label": string;
   /** Take the full width, each segment equal (the phone layout of page headers). */
@@ -35,8 +40,11 @@ export function Segmented<T extends string>({
         <ToggleGroup.Item
           key={option.value}
           value={option.value}
+          aria-label={option.name}
+          title={option.name}
           className={cx(
-            "hit h-7 rounded-key-sm px-3 font-medium whitespace-nowrap text-ink-2",
+            "hit h-7 rounded-key-sm font-medium whitespace-nowrap text-ink-2",
+            option.name ? "grid w-8 place-items-center coarse:w-10" : "px-3",
             "data-[state=on]:key-face data-[state=on]:text-ink",
             fill && "flex-1",
           )}

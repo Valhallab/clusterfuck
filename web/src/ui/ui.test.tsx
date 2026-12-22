@@ -501,6 +501,12 @@ test("page bricks: head, toolbar, empty state, gate, divider, brand, long text",
   );
   assert.match(gate, /<main/);
   assert.match(gate, /<h1[^>]*>Sign in<\/h1>/);
+  // The theme can be chosen before signing in: three keys, named for who cannot see a picture.
+  assert.match(gate, /role="radiogroup"[^>]*aria-label="Theme"/);
+  assert.deepEqual(
+    [...gate.matchAll(/role="radio"[^>]*aria-label="([^"]+)"/g)].map((key) => key[1]),
+    ["Light", "Dark", "System"],
+  );
   assert.match(html(<Divider>or</Divider>), /or/);
   assert.match(html(<Brand organisation="Nova" />), /Nova/);
   assert.match(

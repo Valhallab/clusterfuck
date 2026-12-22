@@ -1,7 +1,13 @@
-import { useId } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { type ReactNode, useId } from "react";
 import { LANGUAGE_NAMES, LANGUAGES, useT } from "@/i18n/index.ts";
 import { ACCENT_PRESETS, hueColor, huePosition } from "@/styles/accent.ts";
-import { type LanguageChoice, type ThemeChoice, useAppearance } from "@/styles/appearance.ts";
+import {
+  type LanguageChoice,
+  setPendingTheme,
+  type ThemeChoice,
+  useAppearance,
+} from "@/styles/appearance.ts";
 import { Field } from "./fields.tsx";
 import { Segmented } from "./segmented.tsx";
 import { HueSlider, Swatches } from "./swatches.tsx";
@@ -24,6 +30,31 @@ export function ThemeField() {
         options={options}
       />
     </Field>
+  );
+}
+
+/**
+ * The same choice as three small keys, for the sign-in screen: nobody is signed in there, so the
+ * choice also waits for the account that signs in next.
+ */
+export function ThemeSwitch() {
+  const t = useT();
+  const { theme, setTheme } = useAppearance();
+  const options: readonly { value: ThemeChoice; label: ReactNode; name: string }[] = [
+    { value: "light", label: <Sun aria-hidden />, name: t("appearance.theme.light") },
+    { value: "dark", label: <Moon aria-hidden />, name: t("appearance.theme.dark") },
+    { value: "system", label: <Monitor aria-hidden />, name: t("appearance.theme.system") },
+  ];
+  return (
+    <Segmented
+      aria-label={t("appearance.theme")}
+      value={theme}
+      onValueChange={(next) => {
+        setPendingTheme(next);
+        setTheme(next);
+      }}
+      options={options}
+    />
   );
 }
 

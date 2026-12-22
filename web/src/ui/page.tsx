@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { ThemeSwitch } from "./appearance-settings.tsx";
 import { Brand } from "./brand.tsx";
 import { cx } from "./cx.ts";
 import { Panel } from "./panel.tsx";
@@ -59,7 +60,7 @@ export function Empty({
   );
 }
 
-/** The sign-in layout: one panel in the middle of the screen, under the brand. */
+/** The sign-in layout: one panel in the middle of the screen, under the brand and the theme keys. */
 export function Gate({
   title,
   subtitle,
@@ -72,7 +73,10 @@ export function Gate({
   return (
     <main className="relative grid min-h-dvh place-items-center px-4 py-6">
       <Panel className="w-full max-w-95 p-6.5 phone:p-6.5">
-        <Brand />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+          <Brand />
+          <ThemeSwitch />
+        </div>
         <h1 className="mt-4.5 mb-1 text-2xl font-medium tracking-[-0.015em]">{title}</h1>
         {subtitle && <p className="mb-4.5 text-ink-3">{subtitle}</p>}
         {children}

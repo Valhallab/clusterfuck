@@ -5,7 +5,7 @@
  */
 import type { Preferences } from "#shared/auth.ts";
 import { ACCENT_PRESETS } from "@/styles/accent.ts";
-import { appearanceStore } from "@/styles/appearance.ts";
+import { appearanceStore, pendingTheme, setPendingTheme } from "@/styles/appearance.ts";
 import { api } from "./api.ts";
 
 export type SavedPreferences = Pick<Preferences, "theme" | "accent">;
@@ -56,11 +56,18 @@ const leaving = () => {
   if (timer !== undefined) void save(true);
 };
 
-/** Applies the account's preferences, then saves every later change to it. */
+/**
+ * Applies the account's preferences, then saves every later change to it. A theme chosen on the
+ * sign-in screen just before is kept, and saved to the account.
+ */
 export function applyPreferences(preferences: SavedPreferences): void {
+  const chosen = pendingTheme();
   stopSavingPreferences();
   saved = { theme: preferences.theme, accent: preferences.accent };
-  appearanceStore().set({ theme: preferences.theme, accent: accentColor(preferences.accent) });
+  appearanceStore().set({
+    theme: chosen ?? preferences.theme,
+    accent: accentColor(preferences.accent),
+  });
   const unsubscribe = appearanceStore().subscribe(() => {
     clearTimeout(timer);
     timer = setTimeout(save, WAIT);
@@ -70,9 +77,12 @@ export function applyPreferences(preferences: SavedPreferences): void {
     unsubscribe();
     window.removeEventListener("pagehide", leaving);
   };
+  if (chosen) void save();
 }
 
 export function stopSavingPreferences(): void {
+  // The theme that waited is taken; one chosen while an account was signed in is not the next one's.
+  setPendingTheme(undefined);
   stop?.();
   stop = undefined;
   clearTimeout(timer);

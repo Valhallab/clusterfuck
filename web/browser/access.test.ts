@@ -8,7 +8,10 @@ import {
   OWNER,
   type Owner,
   open,
+  PHONE,
   skip,
+  smallTargets,
+  spill,
   startApp,
   type Watched,
 } from "./support.ts";
@@ -319,5 +322,91 @@ describe("access: password and code", { skip }, () => {
     await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
     assert.deepEqual(await unexpected(watched), []);
     await watched.close();
+  });
+});
+
+describe("access: the theme of the sign-in screen", { skip }, () => {
+  let app: App;
+  let owner: Owner;
+  before(async () => {
+    app = await startApp();
+    owner = await createOwner(app);
+  });
+  after(() => app?.stop());
+
+  test("a theme chosen there becomes the account's, which comes back otherwise", async () => {
+    // The system is light and a new account follows it: only the choice can make the page dark.
+    const watched = await open(app, "/settings", { colorScheme: "light" });
+    const { page } = watched;
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const saves = (url: string) => url.endsWith("/auth/preferences");
+    const signIn = async (code: string) => {
+      await page.getByLabel("Email address").fill(OWNER.email);
+      await page.getByLabel("Password", { exact: true }).fill(OWNER.password);
+      await page.getByLabel("Password", { exact: true }).press("Enter");
+      await page.getByLabel("6-digit code").fill(code);
+      await page.getByLabel("6-digit code").press("Enter");
+      await page.getByRole("heading", { name: "Settings" }).waitFor();
+    };
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    assert.equal(await theme(), "light");
+    await page.getByRole("radio", { name: "Dark" }).click();
+    assert.equal(await theme(), "dark");
+    const saved = page.waitForResponse((response) => saves(response.url()));
+    await signIn(currentCode(owner.totpSecret));
+    assert.deepEqual((await saved).request().postDataJSON(), { theme: "dark" });
+    assert.equal(await theme(), "dark");
+    const account = () => owner.call<{ theme: string }>("GET", "/auth/preferences");
+    assert.equal((await account()).theme, "dark");
+
+    // The demonstration has the same keys. Pressed while signed in, they change this account,
+    // and the next sign-in is not theirs: the account's theme, changed elsewhere meanwhile, comes
+    // back and nothing is written to it.
+    await page.evaluate(() => window.history.pushState(null, "", "/demo/sign-in"));
+    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    const light = page.waitForResponse((response) => saves(response.url()));
+    await page.getByRole("radio", { name: "Light" }).click();
+    assert.equal((await light).status(), 200);
+    await page.goBack();
+    await owner.call("PATCH", "/auth/preferences", { theme: "dark" });
+    let written = 0;
+    page.on("request", (request) => {
+      if (saves(request.url())) written++;
+    });
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    assert.equal(await theme(), "light");
+    await signIn(currentCode(owner.totpSecret, 1));
+    assert.equal(await theme(), "dark");
+    // (Longer than the wait before a change is saved.)
+    await page.waitForTimeout(600);
+    assert.equal(written, 0);
+    assert.equal((await account()).theme, "dark");
+    assert.deepEqual(await unexpected(watched), []);
+    await watched.close();
+  });
+
+  test("under the thumb: the keys beside the name, under it on the narrowest phone", async () => {
+    // A page per width: resized, the glass of the main key follows a moment later.
+    for (const [width, beside] of [
+      [390, true],
+      [360, true],
+      [320, false],
+    ] as const) {
+      const viewport = { width, height: 800 };
+      const { page, close } = await open(app, "/sign-in", { ...PHONE, viewport });
+      const found = await page.evaluate(() => {
+        const keys = document.querySelector('[role="radiogroup"]');
+        const [name, row] = [keys?.previousElementSibling, keys?.parentElement];
+        if (!keys || !name || !row) throw new Error("no theme keys");
+        const box = (element: Element) => element.getBoundingClientRect();
+        if (box(keys).right > box(row).right) throw new Error("the keys leave the panel");
+        return box(keys).top < box(name).bottom;
+      });
+      assert.equal(found, beside, `${width} px`);
+      assert.deepEqual(await smallTargets(page), [], `${width} px`);
+      assert.equal(await spill(page), 0, `${width} px`);
+      await close();
+    }
   });
 });

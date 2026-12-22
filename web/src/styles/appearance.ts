@@ -169,6 +169,16 @@ function safeStorage(): Storage | null {
   }
 }
 
+/**
+ * A theme chosen on the sign-in screen waits here for the account that signs in next, on the same
+ * visit to the page: that account takes it, instead of bringing back its own.
+ */
+let pending: ThemeChoice | undefined;
+export const pendingTheme = () => pending;
+export function setPendingTheme(theme: ThemeChoice | undefined): void {
+  pending = theme;
+}
+
 const SERVER_STATE: AppearanceState = {
   ...DEFAULTS,
   resolvedTheme: "light",
