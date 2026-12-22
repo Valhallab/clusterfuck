@@ -878,4 +878,17 @@ describe("the screens of a signed-in person", { skip }, () => {
     assert.deepEqual(await problems(), []);
     await close();
   });
+
+  test("sidebar: the names of the spaces line up, whatever the length of their keys", async () => {
+    await owner.call("POST", "/api/v1/spaces", { key: "LANTERNS", name: "Lanterns" });
+    const { page, close } = await open(app, "/", owner.signedIn);
+    const names = page.getByRole("navigation", { name: "Spaces" }).locator("a > :nth-child(2)");
+    await names.getByText("Lanterns").waitFor();
+    const starts = await names.evaluateAll((all) =>
+      all.map((name) => name.getBoundingClientRect().x),
+    );
+    assert.ok(starts.length > 2);
+    assert.equal(new Set(starts).size, 1, String(starts));
+    await close();
+  });
 });

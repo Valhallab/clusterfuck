@@ -113,6 +113,8 @@ export function AppShell({
   };
   const main = useRef<HTMLElement>(null);
   useScreenChange(main);
+  // The keys share one column, as wide as the longest, so the names line up.
+  const keyWidth = `${Math.max(...spaces.map((space) => space.key.length))}ch`;
   return (
     <div className="grid min-h-dvh grid-cols-[var(--side)_minmax(0,1fr)] phone:grid-cols-1">
       <a
@@ -149,7 +151,11 @@ export function AppShell({
                 aria-current={space.current ? "page" : undefined}
                 className={ENTRY}
               >
-                <span aria-hidden className="min-w-5.5 flex-none font-mono text-mono text-ink-3">
+                <span
+                  aria-hidden
+                  className="flex-none font-mono text-mono text-ink-3"
+                  style={{ width: keyWidth }}
+                >
                   {space.key}
                 </span>
                 <span className="truncate">{space.name}</span>
