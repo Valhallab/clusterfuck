@@ -53,6 +53,8 @@
   --line: rgba(21,23,27,.09);
   --dot-off: #CDCED4;
   --dot-on: var(--ink);
+  /* A dot lit in the accent, on the desk: deepened, most accents are too pale on a light ground. */
+  --dot-accent: color-mix(in srgb, var(--accent) 74%, var(--ink));
   --sh-raised: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(21,23,27,.05), 0 1px 2px rgba(21,23,30,.10), 0 10px 26px -12px rgba(21,23,30,.28);
   --sh-key: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(21,23,27,.10), 0 1px 1px rgba(21,23,30,.14), 0 3px 6px -2px rgba(21,23,30,.16);
   --sh-key-down: inset 0 1px 2px rgba(21,23,30,.22), inset 0 0 0 1px rgba(21,23,30,.05);
@@ -79,6 +81,7 @@
   --line: rgba(255,255,255,.07);
   --dot-off: #2E3036;
   --dot-on: #D7D9DD;
+  --dot-accent: var(--accent);
   --sh-raised: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -1px 0 rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.5), 0 14px 30px -14px rgba(0,0,0,.75);
   --sh-key: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 1px rgba(0,0,0,.55), 0 3px 7px -2px rgba(0,0,0,.6);
   --sh-key-down: inset 0 1px 3px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.3);

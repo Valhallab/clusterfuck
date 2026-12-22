@@ -129,22 +129,23 @@
       aspect-ratio: 1;
       margin: -35vmin;
       border-radius: 50%;
+      background: radial-gradient(closest-side, var(--dot-accent), transparent);
+      translate: -32vw -20vh;
+    }
+    /* Two lights in the accent, the largest one first; this one is plain, as the mark's lit dots. */
+    & > i:nth-child(2) {
+      width: 52vmin;
+      margin: -26vmin;
       background: radial-gradient(
         closest-side,
         color-mix(in srgb, var(--dot-on) 62%, transparent),
         transparent
       );
-      translate: -32vw -20vh;
-    }
-    & > i:nth-child(2) {
-      width: 52vmin;
-      margin: -26vmin;
       translate: 30vw 22vh;
     }
     & > i:nth-child(3) {
       width: 36vmin;
       margin: -18vmin;
-      background: radial-gradient(closest-side, var(--accent), transparent);
       translate: 22vw -24vh;
     }
     @media (prefers-reduced-motion: no-preference) {
