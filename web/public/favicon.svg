@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>Clusterfuck</title>
+  <!-- The mark on its dark tile, on whole pixels at 16 px. favicon.ico holds this drawing at 16, 32 and 48 px: redraw it when this one changes. -->
+  <rect width="15" height="15" rx="3" fill="#0B0C0E"/>
+  <g fill="#D7D9DD">
+    <circle cx="2.5" cy="2.5" r="1.5"/>
+    <circle cx="12.5" cy="2.5" r="1.5"/>
+    <circle cx="12.5" cy="7.5" r="1.5"/>
+    <circle cx="2.5" cy="12.5" r="1.5"/>
+    <circle cx="7.5" cy="12.5" r="1.5"/>
+  </g>
+  <g fill="#2E3036">
+    <circle cx="7.5" cy="2.5" r="1.5"/>
+    <circle cx="2.5" cy="7.5" r="1.5"/>
+    <circle cx="12.5" cy="12.5" r="1.5"/>
+  </g>
+  <circle cx="7.5" cy="7.5" r="1.5" fill="#C6F135"/>
+</svg>

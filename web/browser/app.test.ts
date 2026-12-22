@@ -37,6 +37,36 @@ describe("the application in a browser", { skip }, () => {
     await close();
   });
 
+  test("the tab icon is the mark: a drawing, and an .ico where a browser asks for one", async () => {
+    const { page, problems, close } = await open(app, "/");
+    // A missing file is answered with the page itself: what comes back must be a picture.
+    const icons = await page.evaluate(() => {
+      const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]');
+      const paths = new Set([
+        "/favicon.ico",
+        ...[...links].map((link) => new URL(link.href).pathname),
+      ]);
+      return Promise.all(
+        [...paths].map(async (path) => {
+          const response = await fetch(path);
+          const start = new Uint8Array(await response.arrayBuffer()).slice(0, 4);
+          const type = response.headers.get("content-type")?.split(";")[0];
+          return { path, type, start: [...start] };
+        }),
+      );
+    });
+    assert.deepEqual(icons, [
+      { path: "/favicon.ico", type: "image/x-icon", start: [0, 0, 1, 0] },
+      {
+        path: "/favicon.svg",
+        type: "image/svg+xml",
+        start: [..."<svg"].map((c) => c.charCodeAt(0)),
+      },
+    ]);
+    assert.deepEqual(await problems(), []);
+    await close();
+  });
+
   test("every overlay opens within the content security policy", async () => {
     const { page, requests, problems, close } = await open(app, "/demo");
     for (const url of requests) assert.ok(url.startsWith(app.origin), url);
