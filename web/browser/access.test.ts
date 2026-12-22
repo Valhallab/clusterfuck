@@ -80,6 +80,30 @@ describe("access: first access with a passkey", { skip }, () => {
     await page.getByRole("button", { name: "Use a passkey" }).click();
     await page.getByRole("heading", { name: "Settings" }).waitFor();
 
+    // After the password, the passkey is the second step's main key.
+    const secondStep = async () => {
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.getByLabel("Email address").fill(OWNER.email);
+      await page.getByLabel("Password", { exact: true }).fill(OWNER.password);
+      await page.getByLabel("Password", { exact: true }).press("Enter");
+      await page.getByRole("heading", { name: "Second step" }).waitFor();
+    };
+    await secondStep();
+    await page.getByRole("button", { name: "Use a passkey" }).click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+
+    // A passkey request that never ends does not hold the recovery code back.
+    await secondStep();
+    await page.route("**/auth/passkey/options", () => {});
+    await page.getByRole("button", { name: "Use a passkey" }).click();
+    await page.getByRole("button", { name: "Use a recovery code" }).click();
+    await page.getByLabel("Recovery code").waitFor();
+    const signIn = page.getByRole("button", { name: "Sign in" });
+    assert.equal(await signIn.getAttribute("data-state"), "idle");
+    // The code field is there: no second offer to show it.
+    assert.equal(await page.getByRole("button", { name: "Use a recovery code" }).count(), 0);
+    await page.unroute("**/auth/passkey/options");
+
     // Nothing the page could read or keep holds a secret.
     const kept = await page.evaluate(() => JSON.stringify(localStorage) + document.cookie);
     assert.doesNotMatch(kept, /cf_|session|token/i);

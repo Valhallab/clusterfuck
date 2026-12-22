@@ -1,3 +1,4 @@
+import { ArrowLeft, LifeBuoy, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import type { SecondFactor, SessionState, SignedIn } from "#shared/auth.ts";
@@ -11,12 +12,12 @@ import { enter, forgetData, sessionQuery, useSession } from "@/lib/session.ts";
 import { safeNext } from "@/lib/url.ts";
 import { passkeysSupported } from "@/lib/webauthn.ts";
 import { PATHS } from "@/shell/nav.ts";
-import { Divider, Gate, MainActionKey, TextField } from "@/ui/index.ts";
+import { Divider, Gate, Key, MainActionKey, TextField } from "@/ui/index.ts";
 import { CodeField } from "./code-field.tsx";
 import { Form, FormProblem, MAIN, useProblems } from "./form.tsx";
 import { Notices } from "./notices.tsx";
 import { SessionProblem, useTitle } from "./parts.tsx";
-import { PasskeyKey } from "./passkey-key.tsx";
+import { PasskeyKey, passkeyAnswer } from "./passkey-key.tsx";
 import { PasswordField } from "./password-field.tsx";
 
 const proceed = (session: SessionState) =>
@@ -25,13 +26,10 @@ const proceed = (session: SessionState) =>
     : queryClient.setQueryData(sessionQuery.queryKey, session);
 
 /** Signs in with a passkey alone, or as the second step after the password. */
+const PASSKEY = { options: "/auth/passkey/options", path: "/auth/passkey/login" } as const;
+
 const PasskeySignIn = ({ onError }: { onError: (error: unknown) => void }) => (
-  <PasskeyKey<SignedIn>
-    options="/auth/passkey/options"
-    path="/auth/passkey/login"
-    onSigned={enter}
-    onError={onError}
-  />
+  <PasskeyKey<SignedIn> {...PASSKEY} onSigned={enter} onError={onError} />
 );
 
 function PasswordStep({ expired }: { expired: boolean }) {
@@ -96,15 +94,20 @@ function SecondStep({
 }) {
   const t = useT();
   const totp = methods.includes("totp");
-  const [recovery, setRecovery] = useState(!totp && !methods.includes("passkey"));
+  const passkey = methods.includes("passkey");
+  const [recovery, setRecovery] = useState(!totp && !passkey);
   const [code, setCode] = useState("");
   const { problems, show, check, clear, run } = useProblems<"code">({
     invalid_code: "code",
     invalid: "code",
   });
   const typed = recovery || totp;
+  // The other typed method, when there is one to switch to.
+  const swap = recovery ? totp : methods.includes("recovery");
   // The first step is only valid for ten minutes.
   const isExpired = (error: unknown) => error instanceof ApiError && error.code === "unauthorized";
+  const passkeyFailed = (error: unknown) =>
+    isExpired(error) ? onExpired() : show({ form: errorText(t, error) });
   return (
     <Gate title={t("signIn.second.title")} subtitle={t("signIn.second.subtitle")}>
       <Form>
@@ -128,8 +131,10 @@ function SecondStep({
           />
         )}
         <FormProblem>{problems.form}</FormProblem>
-        {typed && (
+        {/* Two keys, not one that changes: each keeps its own progress. */}
+        {typed ? (
           <MainActionKey
+            key="code"
             {...MAIN}
             className="mt-1 w-full"
             onAction={async () => {
@@ -154,31 +159,49 @@ function SecondStep({
           >
             {t("signIn.title")}
           </MainActionKey>
-        )}
-      </Form>
-      {methods.includes("passkey") && (
-        <>
-          {typed && <Divider>{t("signIn.or")}</Divider>}
-          <PasskeySignIn
-            onError={(error) =>
-              isExpired(error) ? onExpired() : show({ form: errorText(t, error) })
-            }
-          />
-        </>
-      )}
-      <div className="mt-4 grid justify-items-start gap-1">
-        {methods.includes("recovery") && (
-          <TextKey
-            onClick={() => {
-              setRecovery(!recovery || !totp);
-              setCode("");
-              clear();
+        ) : (
+          <MainActionKey
+            key="passkey"
+            className="w-full"
+            onAction={async () => {
+              try {
+                enter(await passkeyAnswer<SignedIn>(PASSKEY.options, PASSKEY.path));
+              } catch (error) {
+                passkeyFailed(error);
+                throw error;
+              }
             }}
           >
-            {t(recovery && totp ? "signIn.useCode" : "signIn.useRecovery")}
-          </TextKey>
+            {t("signIn.passkey")}
+          </MainActionKey>
         )}
-        <TextKey
+      </Form>
+      {((typed && passkey) || swap) && (
+        <>
+          <Divider>{t("signIn.or")}</Divider>
+          <div className="grid gap-2">
+            {typed && passkey && <PasskeySignIn onError={passkeyFailed} />}
+            {swap && (
+              <Key
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  setRecovery(!recovery);
+                  setCode("");
+                  clear();
+                }}
+              >
+                {recovery ? <Smartphone aria-hidden /> : <LifeBuoy aria-hidden />}
+                {t(recovery ? "signIn.useCode" : "signIn.useRecovery")}
+              </Key>
+            )}
+          </div>
+        </>
+      )}
+      <div className="mt-5 -mb-3.5 border-t border-line pt-3">
+        <button
+          type="button"
+          className="hit inline-flex min-h-7 items-center gap-1.5 rounded-chip text-sm text-ink-3 hover:text-ink"
           onClick={() =>
             void api
               .post("/auth/logout")
@@ -186,23 +209,11 @@ function SecondStep({
               .then(() => proceed({ state: "signed_out" }))
           }
         >
+          <ArrowLeft aria-hidden />
           {t("signIn.restart")}
-        </TextKey>
+        </button>
       </div>
     </Gate>
-  );
-}
-
-/** A quiet action written like a link. */
-function TextKey({ children, onClick }: { children: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="hit min-h-7 rounded-chip text-sm text-ink-2 underline decoration-ink-3 underline-offset-2 coarse:min-h-11"
-    >
-      {children}
-    </button>
   );
 }
 

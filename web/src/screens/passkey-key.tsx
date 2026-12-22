@@ -6,6 +6,12 @@ import { signWithPasskey } from "@/lib/webauthn.ts";
 import { Key, type KeyProps } from "@/ui/index.ts";
 
 /** Asks the server for a challenge, the device to sign it, and sends the answer. */
+export async function passkeyAnswer<Result>(options: string, path: string): Promise<Result> {
+  const challenge = await api.post<{ options: PublicKeyCredentialRequestOptionsJSON }>(options);
+  return api.post<Result>(path, { response: await signWithPasskey(challenge.options) });
+}
+
+/** The key that runs `passkeyAnswer`. */
 export function PasskeyKey<Result>({
   options,
   path,
@@ -30,11 +36,7 @@ export function PasskeyKey<Result>({
       onClick={async () => {
         setBusy(true);
         try {
-          const challenge = await api.post<{ options: PublicKeyCredentialRequestOptionsJSON }>(
-            options,
-          );
-          const response = await signWithPasskey(challenge.options);
-          onSigned(await api.post<Result>(path, { response }));
+          onSigned(await passkeyAnswer<Result>(options, path));
         } catch (error) {
           onError(error);
         } finally {
